@@ -1,0 +1,12 @@
+LAUNCHER="mpirun"
+LAUNCHER_NPROC_FLAG="-np"
+LAUNCHER_NTHREAD_FLAG=""
+LAUNCHER_OTHER_FLAGS=""
+
+if [[ "${ECPLATFORM:-"unset"}" == "hpc2020" ]] ; then
+    LAUNCHER="srun"
+    LAUNCHER_NPROC_FLAG="-n"
+    LAUNCHER_NTHREAD_FLAG="--cpus-per-task"
+    export OMP_PROC_BIND=true
+    export OMP_PLACES=threads
+fi

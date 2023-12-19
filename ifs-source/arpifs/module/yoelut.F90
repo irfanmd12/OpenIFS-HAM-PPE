@@ -1,0 +1,113 @@
+MODULE YOELUT
+
+! Module containing coefficients for parametrized look-up tables used
+! by cloud lidar and radar
+
+!   FLUTRAD    : lookup table parameters for radar
+!   FLUTLID    : lookup table parameters for lidar
+
+! -------------------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+
+IMPLICIT NONE
+
+SAVE
+
+REAL(KIND=JPRB), DIMENSION(6,2,6) :: FLUTRAD, FLUTLID
+INTEGER(KIND=JPIM) :: JL
+
+!RADAR coefficients
+!------------------
+
+
+!stratiform snow
+DATA (FLUTRAD(1,1,JL),JL=1,6) / &
+ & -6.351_JPRB, 0.03502_JPRB, 1.73_JPRB, -5.709e-05_JPRB, -0.01087_JPRB, &
+ & -0.002251_JPRB /
+DATA (FLUTRAD(1,2,JL),JL=1,6) / &
+ & -36.03_JPRB, 0.3715_JPRB, 20.1_JPRB, -0.0006695_JPRB, -0.3536_JPRB, &
+ & -0.0366_JPRB /
+
+!convective snow
+DATA (FLUTRAD(2,1,JL),JL=1,6) / &
+ & -6.351_JPRB, 0.03502_JPRB, 1.73_JPRB, -5.709e-05_JPRB, -0.01087_JPRB, &
+ & -0.002251_JPRB /
+DATA (FLUTRAD(2,2,JL),JL=1,6) / &
+ & -36.03_JPRB, 0.3715_JPRB, 20.1_JPRB, -0.0006695_JPRB, -0.3536_JPRB, &
+ & -0.0366_JPRB /
+
+!cloud ice
+DATA (FLUTRAD(3,1,JL),JL=1,6) / &
+ & -2.012_JPRB, -0.002207_JPRB, 1.525_JPRB, 1.06e-05_JPRB, 0.03679_JPRB, &
+ & -0.001189_JPRB /
+DATA (FLUTRAD(3,2,JL),JL=1,6) / &
+ & 7.214_JPRB, -0.005622_JPRB, 13.75_JPRB, 1.54e-05_JPRB, 0.1521_JPRB, &
+ & 6.588e-06_JPRB /
+
+!stratiform rain
+DATA (FLUTRAD(4,1,JL),JL=1,6) / &
+ & -0.78_JPRB, 0.008793_JPRB, 1.055_JPRB, -1.546e-05_JPRB, -0.07998_JPRB, &
+ & -0.0007171_JPRB /
+DATA (FLUTRAD(4,2,JL),JL=1,6) / &
+ & 22.49_JPRB, -0.03724_JPRB, 6.719_JPRB, 0.0001772_JPRB, -2.029_JPRB, &
+ & -0.002497_JPRB /
+
+!convective rain
+DATA (FLUTRAD(5,1,JL),JL=1,6) / &
+ & -0.78_JPRB, 0.008793_JPRB, 1.055_JPRB, -1.546e-05_JPRB, -0.07998_JPRB, &
+ & -0.0007171_JPRB /
+DATA (FLUTRAD(5,2,JL),JL=1,6) / &
+ & 22.49_JPRB, -0.03724_JPRB, 6.719_JPRB, 0.0001772_JPRB, -2.029_JPRB, &
+ & -0.002497_JPRB /
+
+!cloud liquid water
+DATA (FLUTRAD(6,1,JL),JL=1,6) / &
+ & -5.403_JPRB, 0.04192_JPRB, 0.9971_JPRB, -8.076e-05_JPRB, 0.0004909_JPRB, &
+ & 1.842e-05_JPRB /
+DATA (FLUTRAD(6,2,JL),JL=1,6) / &
+ & -24.91_JPRB, 0.05738_JPRB, 19.91_JPRB, -2.67e-05_JPRB, 0.02291_JPRB, &
+ & 1.8e-05_JPRB /
+
+!LIDAR coefficients
+! -----------------
+
+!stratiform snow
+DATA (FLUTLID(1,1,JL),JL=1,6) / &
+ & 0.7999_JPRB,0.00858_JPRB,1.184_JPRB,-2.243e-05_JPRB,-0.004919_JPRB,-0.0009119_JPRB /
+DATA (FLUTLID(1,2,JL),JL=1,6) / &
+ & -9.166_JPRB,0.08811_JPRB,11.9_JPRB,-0.000229_JPRB,-0.05393_JPRB,-0.00938_JPRB /
+
+!convective snow
+DATA (FLUTLID(2,1,JL),JL=1,6) / &
+ & 0.7999_JPRB,0.00858_JPRB,1.184_JPRB,-2.243e-05_JPRB,-0.004919_JPRB,-0.0009119_JPRB /
+DATA (FLUTLID(2,2,JL),JL=1,6) / &
+ & -9.166_JPRB,0.08811_JPRB,11.9_JPRB,-0.000229_JPRB,-0.05393_JPRB,-0.00938_JPRB /
+
+!cloud ice
+DATA (FLUTLID(3,1,JL),JL=1,6) / &
+ & 1.582_JPRB,4.06e-08_JPRB,1.023_JPRB,-1.326e-10_JPRB,0.03009_JPRB,-1.802e-08_JPRB /
+DATA (FLUTLID(3,2,JL),JL=1,6) / &
+ & -1.071_JPRB,5.294e-07_JPRB,10.22_JPRB,-1.079e-09_JPRB,0.2827_JPRB,-3.721e-09_JPRB /
+
+!stratiform rain
+DATA (FLUTLID(4,1,JL),JL=1,6) / &
+ & -0.4025_JPRB,-3.386e-08_JPRB,1_JPRB,4.275e-11_JPRB,-3.005e-08_JPRB,-6.712e-09_JPRB /
+DATA (FLUTLID(4,2,JL),JL=1,6) / &
+ & -19.68_JPRB,2.993e-08_JPRB,10_JPRB,-8.269e-11_JPRB,-3.351e-07_JPRB,2.685e-09_JPRB /
+
+!convective rain
+DATA (FLUTLID(5,1,JL),JL=1,6) / &
+-0.4025_JPRB,-3.386e-08_JPRB,1_JPRB,4.275e-11_JPRB,-3.005e-08_JPRB,-6.712e-09_JPRB /
+DATA (FLUTLID(5,2,JL),JL=1,6) / &
+ & -19.68_JPRB,2.993e-08_JPRB,10_JPRB,-8.269e-11_JPRB,-3.351e-07_JPRB,2.685e-09_JPRB /
+
+!cloud liquid water
+DATA (FLUTLID(6,1,JL),JL=1,6) / &
+ & 2.094_JPRB,-1.386e-07_JPRB,1_JPRB,3.03e-10_JPRB,-1.628e-07_JPRB,1.046e-08_JPRB /
+DATA (FLUTLID(6,2,JL),JL=1,6) / &
+ & 7.681_JPRB,-1.215e-07_JPRB,10_JPRB,2.958e-10_JPRB,-9.587e-08_JPRB,1.628e-08_JPRB /
+
+! ------------------------------------------------------------------------------
+
+END MODULE YOELUT
