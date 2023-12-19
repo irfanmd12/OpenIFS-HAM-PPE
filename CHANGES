@@ -5,16 +5,26 @@ ECMWF OpenIFS - CHANGES
 OpenIFS Home Page:
 https://software.ecmwf.int/wiki/display/OIFS/
 
-openifs-48R1.1 release 1
-------------------------
+openifs-48r1 release
+--------------------
+- restructure of scripts directory so it includes directories
+   - build_test - with a rewrite of openifs-test, which is closer to ifstest
+   - scm - with the single column model run scripts
+   - exp_3 - with the experiment configs and run scripts
+   - docker - with a re-written Dockerfile to include the SCM
+- Enhancement of oifs-config.edit_me.sh so that it includes environment 
+  variables for OpenIFS build, experiment data, SCM data and SCM structure
+
+openifs-48R1.1 beta
+-------------------
 - Fixes that change scientific answers compared to 48r1.0
 - Chemistry changes, which are operational in CAMS
 - Addition of DockerFile (scripts/docker) as an example of setting up OpenIFS 48r1.1 in a container 
   - this works on a Mac
 - The datahub has been updated so that it generates data for 48r1.1
 
-openifs-48R1.0 release 1
-------------------------
+openifs-48R1.0 beta
+-------------------
 - Major Science upgrade consitenting of 5 cycles
   - for all changes from CY43R3 to CY48R1 see
    https://www.ecmwf.int/en/forecasts/documentation-and-support/changes-ecmwf-model
