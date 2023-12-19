@@ -1,4 +1,4 @@
-# Tested with 11.2 and 12.2, both work with OpenIFS 48r1.1
+# Tested with 11.2 and 12.2, both work with OpenIFS 48r1
 # 11.2 is closer to ATOS default gnu (at time of writing)
 FROM docker.io/library/gcc:11.2.0-bullseye
 #FROM docker.io/library/gcc:12.3.0-bullseye
@@ -6,7 +6,7 @@ FROM docker.io/library/gcc:11.2.0-bullseye
 ## Force container shell to be bash
 SHELL ["/bin/bash", "-l", "-c"]
 
-ARG OPENIFS_DIR=openifs-48r1.1
+ARG OPENIFS_DIR=openifs-48r1
 ARG OPENIFS_DATA=openifs-expt
 ARG SCM=scm_openifs 
 
