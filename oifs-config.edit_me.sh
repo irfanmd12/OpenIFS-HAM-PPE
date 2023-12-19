@@ -17,16 +17,16 @@
 export OIFS_CYCLE=48r1
 
 #---Base code assumes openifs-48r1 and openifs-expt are installed
-#---in $HOME. Either these can be changed by user.--------------
+#---in $HOME. Either these can be changed by the user------------
 export OIFS_HOME="${HOME}/openifs-48r1"
 
 #---It is recommended that the openifs-expt and oifs_data dir
-#---exist in a location desiged for permanent storage-----------
+#---exist in a location designed for permanent storage-----------
 export OIFS_EXPT="${PERM}"
-export OIFS_DATA_DIR="/perm/openifs/oifs_data/${OIFS_CYCLE}"
+export OIFS_DATA_DIR="${PERM}/oifs_data"
 
 #---Set the path for the arch directory. Depending on system,i.e.,
-#---all libs are installed on the syteme, this is not required,
+#---all libs are installed on the sytem, this is not required,
 #---so set to an empty string OIFS_ARCH=""
 export OIFS_ARCH="./arch/ecmwf/hpc2020"
 

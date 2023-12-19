@@ -34,7 +34,7 @@ fi
 # config specific to this experiment:
 EXP_CFG="exp-config.h"
 if [ ! -f "${EXP_CFG}" ]; then
-   echo "[OpenIFS ERROR]: experiment config file found, ${EXP_CFG}, NOT found - EXITING"
+   echo "[OpenIFS ERROR]: experiment config file ${EXP_CFG} NOT found - EXITING"
    exit 1
 else
    # replace settings with values for batch job before reading
