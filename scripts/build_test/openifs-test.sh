@@ -46,7 +46,7 @@ PLATFORM="hpc2020"
 LABEL_REGEX='.*'
 LABEL_EXCLUDE_REGEX=''
 LIST_LABELS=0
-NUM_THREADS=8
+NUM_THREADS=0
 
 while getopts hbcj:lL:p:t OPTION ; do
     case "${OPTION}" in
@@ -96,6 +96,8 @@ if [[ ${DO_CREATE} == 0 && ${DO_BUILD} == 0 && ${DO_TEST} == 0 ]] ; then
     DO_CREATE=1
     DO_BUILD=1
     DO_TEST=1
+    log_echo "[INFO]: -c, -b or -t not provided as arguments, "
+    log_echo "        create sources (-c), build (-b) and test (-t) will all execute"
 fi
 
 # Identify the platform using the $OIFS_ARCH=arch/<site>/<platform>/<compiler>/<compiler_version>
@@ -118,20 +120,37 @@ else
   PLATFORM="local"
   SITE="local"
 fi
-
 log_echo "[INFO]: Site for platform = $SITE and the platform = $PLATFORM"
+
+# set number of threads for the system
+# default number of threads taken from the IFS. 
+# Note: Default threads = 8 for all systems other than ATOS. 
+#       This works on Mac M1 but is potentially too high for older systems
+if [[ "$PLATFORM" == "hpc2020" ]] ; then
+    readonly DEFAULT_NUM_THREADS=64
+else
+    readonly DEFAULT_NUM_THREADS=8
+fi
+
+if [[ "$NUM_THREADS" == 0 ]] ; then
+  NUM_THREADS=$DEFAULT_NUM_THREADS
+  log_echo "[INFO]: -j not provided as argument, hence using defaults."
+  log_echo "        Number of threads = $NUM_THREADS, which is default for $PLATFORM."
+else
+  log_echo "[INFO]: Number of threads defined as argument using -j"
+  log_echo "        Number of threads = $NUM_THREADS for $PLATFORM"
+fi
 
 readonly DO_CREATE
 readonly DO_BUILD
 readonly DO_TEST
 readonly PLATFORM
+readonly NUM_THREADS
 
 if [[ "$PLATFORM" == "hpc2020" ]] ; then
-  readonly DEFAULT_NUM_THREADS=64
-  IGT_BUILD_LAUNCHER="${IGT_BUILD_LAUNCHER-srun -c ${DEFAULT_NUM_THREADS} --mem=60GB --time=60}"
+  IGT_BUILD_LAUNCHER="${IGT_BUILD_LAUNCHER-srun -c ${NUM_THREADS} --mem=60GB --time=60}"
   IGT_TEST_LAUNCHER="${IGT_TEST_LAUNCHER-salloc -n 8 --mem=20GB --time=120}"
 else
-  readonly DEFAULT_NUM_THREADS=8
   IGT_BUILD_LAUNCHER="${IGT_BUILD_LAUNCHER:-}"
   IGT_TEST_LAUNCHER="${IGT_TEST_LAUNCHER:-}"
 fi
@@ -170,9 +189,9 @@ if [[ ${DO_CREATE} == 1 ]] ; then
   # Check if this release of ifs-bundle includes the self-titled
   # script
   if [[ -x "./openifs-bundle" ]] ; then
-      log_echo "[INFO]: Create command is ./openifs-bundle create --threads=${DEFAULT_NUM_THREADS} --shallow --update"
+      log_echo "[INFO]: Create command is ./openifs-bundle create --threads=${NUM_THREADS} --shallow --update"
       ./openifs-bundle create \
-          --threads="${DEFAULT_NUM_THREADS}" \
+          --threads="${NUM_THREADS}" \
           --shallow \
           --update
       log_echo "[INFO]: See $OIFS_LOGFILE for details of bundle download and create."
@@ -185,9 +204,9 @@ if [[ ${DO_BUILD} == 1 ]] ; then
     # Check if this release of ifs-bundle includes the self-titled script
     if [[ -x "./openifs-bundle" ]]; then
         log_echo "[INFO]: Build command - ${IGT_BUILD_LAUNCHER} ./openifs-bundle build \
---threads=${DEFAULT_NUM_THREADS} ${IFS_BUILD_EXTRA_FLAGS[@]:-}"
+--threads=${NUM_THREADS} ${IFS_BUILD_EXTRA_FLAGS[@]:-}"
         ${IGT_BUILD_LAUNCHER} ./openifs-bundle build \
-            --threads="${DEFAULT_NUM_THREADS}" \
+            --threads="${NUM_THREADS}" \
             "${IFS_BUILD_EXTRA_FLAGS[@]:-}" 
         log_echo "[INFO]: build step complete"
         log_echo "[INFO]: See $OIFS_HOME/build/build.log for build details"
