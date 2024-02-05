@@ -114,7 +114,9 @@ REAL(KIND=JPHOOK) :: ZHOOK_HANDLE
 #include "sumcc.intfb.h"
 #include "sunud.intfb.h"
 #include "surip.intfb.h"
-#include "susatsim.intfb.h"
+
+
+
 #include "sutrajp.intfb.h"
 #include "suoph.intfb.h"
 #include "su_surf_flds.intfb.h"

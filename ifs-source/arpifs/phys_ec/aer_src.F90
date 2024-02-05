@@ -393,6 +393,10 @@ ZDMS2SO2=1.0_JPRB
 ZDMSMIN = 5.E-11_JPRB
 ZRAD2DEG= 180._JPRB/RPI
 
+! Initialise variables
+ZUSTAR(:)=0.0_JPRB
+ZUSTART(:,:)=0.0_JPRB
+
 !-----------------------------------------------------------------------
 
 !*       0.1   TIME AND DATE OF THE MODEL
@@ -577,13 +581,15 @@ IF (NTYPAER(2) > 0) THEN
     &      .AND. (ZLON >= 296._JPRB .AND. ZLON <= 300._JPRB) ) THEN
     IFF=6 
   ENDIF
-  IF ( (ZLAT <= 2._JPRB .AND. ZLAT > -11._JPRB)&
-    &     .AND. (ZLON >= ZBNDI .AND. ZLON < 330._JPRB) ) THEN
-    IFF=6
+  IF (ZLAT <= 2._JPRB .AND. ZLAT > -11._JPRB) THEN
+      IF (ZLON >= ZBNDI .AND. ZLON < 330._JPRB) THEN
+        IFF=6
+      ENDIF
   ENDIF
-  IF ( (ZLAT <= -11._JPRB .AND. ZLAT >= -34._JPRB)&
-    &     .AND. (ZLON >= ZBNDJ .AND. ZLON < 330._JPRB) ) THEN
-    IFF=6
+  IF (ZLAT <= -11._JPRB .AND. ZLAT >= -34._JPRB) THEN
+      IF (ZLON >= ZBNDJ .AND. ZLON < 330._JPRB) THEN
+        IFF=6
+      ENDIF
   ENDIF
 
 !-- Western Europe
@@ -694,20 +700,23 @@ IF (NTYPAER(2) > 0) THEN
 
 ! ITYPDU=5
 !-- Asian deserts
-  IF ((ZLON > 90._JPRB .AND. ZLON <= 135._JPRB)&
-    & .AND. (ZLAT <= 51._JPRB .AND. ZLAT > ZBNDL)) THEN
+  IF ( ZLON > 90._JPRB .AND. ZLON <= 135._JPRB ) THEN
+    IF ( ZLAT <= 51._JPRB .AND. ZLAT > ZBNDL ) THEN
       IFF=17
+    ENDIF
   ENDIF
 
 !-- Saudi Arabia
-  IF ((ZLAT <= 36._JPRB .AND. ZLAT >= 12._JPRB)&
-    & .AND.( ZLON > ZBNDA .AND. ZLON < ZBNDB) ) THEN
-    IFF=18
+  IF (ZLAT <= 36._JPRB .AND. ZLAT >= 12._JPRB) THEN
+    IF ( ZLON > ZBNDA .AND. ZLON < ZBNDB) THEN
+      IFF=18
+    ENDIF
   ENDIF
 !-- Irak, Iran, Pakistan
-  IF ((ZLAT <= 36._JPRB   .AND. ZLAT >= 20._JPRB)&
-    & .AND.( ZLON > ZBNDB .AND. ZLON < 70._JPRB) ) THEN
-    IFF=19
+  IF (ZLAT <= 36._JPRB   .AND. ZLAT >= 20._JPRB) THEN
+    IF ( ZLON > ZBNDB .AND. ZLON < 70._JPRB) THEN
+      IFF=19
+    ENDIF
   ENDIF
 
 !-- Central Asia and India
@@ -730,9 +739,10 @@ IF (NTYPAER(2) > 0) THEN
   ENDIF
 
 !-- South China  
-  IF ( (ZLON > 90._JPRB .AND. ZLON <= 135._JPRB) .AND.&
-    & (ZLAT <= ZBNDL .AND. ZLAT > 7._JPRB) ) THEN
+  IF ( ZLON > 90._JPRB .AND. ZLON <= 135._JPRB ) THEN
+    IF ( ZLAT <= ZBNDL .AND. ZLAT > 7._JPRB ) THEN
       IFF=24
+    ENDIF
   ENDIF
   ITYPDU=5
   IF ( IFF >= 17 .AND. IFF <= 24 ) THEN
@@ -742,9 +752,10 @@ IF (NTYPAER(2) > 0) THEN
 
 ! ITYPDU=7
 !-- Japan and S.Korea
-  IF ( (ZLON > 124._JPRB .AND. ZLON < 153._JPRB)&
-    & .AND. (ZLAT > 24._JPRB .AND. ZLAT < ZBNDC) ) THEN
-    IFF=25
+  IF (ZLON > 124._JPRB .AND. ZLON < 153._JPRB) THEN
+    IF ( ZLAT > 24._JPRB .AND. ZLAT < ZBNDC ) THEN
+      IFF=25
+    ENDIF
   ENDIF
 
 !-- Greenland
@@ -774,14 +785,17 @@ IF (NTYPAER(2) > 0) THEN
       IFF=31
     ENDIF
 !- Salar de Pipanaco and other small ones
-    IF ( ZLAT <= -28._JPRB .AND. ZLAT > ZBNDM) THEN
-      IFF=32
+    IF ( ZLAT <= -28._JPRB ) THEN 
+      IF ( ZLAT > ZBNDM) THEN
+        IFF=32
+      ENDIF
     ENDIF
   ENDIF
 !- Argentinian pampas
-  IF ( (ZLON > 285._JPRB .AND. ZLON < 297._JPRB)&
-    & .AND. ZLAT <= ZBNDM ) THEN
-    IFF=33
+  IF ( ZLON > 285._JPRB .AND. ZLON < 297._JPRB ) THEN
+    IF ( ZLAT <= ZBNDM ) THEN
+      IFF=33
+    ENDIF
   ENDIF
   ITYPDU=6
   IF ( IFF >= 31 .AND. IFF <= 33 ) THEN

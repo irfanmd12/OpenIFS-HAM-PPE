@@ -16,7 +16,8 @@ if( NOT HAVE_OPENIFS_ONLY )
     aladin/var
     aladin/wavelet
     arpifs/io_serv
-    arpifs/fp_serv)
+    arpifs/fp_serv
+    arpifs/var)
 endif()
 
 if( NOT TARGET arpifs_intfb )

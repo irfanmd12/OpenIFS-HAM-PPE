@@ -63,7 +63,6 @@ PROCEDURE(FCKIT_EXCEPTION_HANDLER), POINTER :: FUNPTR
 #include "surip0.intfb.h"
 #include "sutrans0.intfb.h"
 #include "suetrans0.intfb.h"
-#include "suvwrk.intfb.h"
 #include "sufp_ctl.intfb.h"
 #include "suppvi.intfb.h"
 #include "sutim.intfb.h"
@@ -164,10 +163,6 @@ CALL SUMP0(NULOUT,NULNAM)
 !*    Initialize control of variational assimilation
 WRITE(NULOUT,*) '---- Set up variational assimilation ',CLINE
 CALL SETUP_VAR(NULOUT)
-
-!*    Initialize rwrk path names
-WRITE(NULOUT,*) '------ Set up rwrk path names -------',CLINE
-CALL SUVWRK(NULOUT)
 
 !*    DISABLED: Initialize nudging
 LNUDG = .FALSE.

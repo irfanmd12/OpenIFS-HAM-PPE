@@ -1,9 +1,10 @@
 SUBROUTINE SURIP1C(KULOUT)
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK, JPHOOK
 USE YOMLUN   , ONLY : NULNAM
-USE YOMRIP0  , ONLY : NSSSSS, NINDAT
+USE YOMCST , ONLY : RDAY
+USE YOMRIP0  , ONLY : NSSSSS, NINDAT, RTIMST
 USE YOMLOG1C
 USE YOMCT0   , ONLY : LSFCFLX
 
@@ -56,10 +57,13 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 REAL(KIND=JPHOOK) :: ZHOOK_HANDLE
 
 INTEGER(KIND=JPIM) :: INCID, VARID, ISTATUS, ITEMP, NT
+INTEGER(KIND=JPIM) :: IA, ID, IM
 
 #include "netcdf.inc"
 #include "handle_err_nc.intfb.h"
 #include "nam1c.nam.h"      
+#include "fcttim.func.h"
+
 !     ------------------------------------------------------------------
 
 !*       1.    Initialize YOMRIP.
@@ -92,6 +96,11 @@ NSSSSS = ITEMP
 
 ISTATUS = NF_CLOSE          (INCID)
 CALL HANDLE_ERR_NC(ISTATUS)
+
+ID=NDD(NINDAT)
+IM=NMM(NINDAT)
+IA=NCCAA(NINDAT)
+RTIMST=RTIME(IA,IM,ID,NSSSSS,RDAY)
 
 !      ----------------------------------------------------------------
 
