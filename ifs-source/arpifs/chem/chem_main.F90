@@ -440,7 +440,9 @@ ENDIF
 
 !*       2.0   Chemistry
 !              ---------------
-
+! initialise zbudr to prevent fpe in openifs-test
+ZBUDR(:,:,:) = 0.0_JPRB
+!
 SELECT CASE (TRIM(CHEM_SCHEME))
   CASE ("n2o")
 
@@ -600,7 +602,7 @@ SELECT CASE (TRIM(CHEM_SCHEME))
     ENDIF
 
   CASE ("tm5")
-
+    
     CALL CHEM_TM5(YDVAB,YDDIMV,YDMODEL,NSTEP, KIDIA  , KFDIA , KLON, KLEV , KVCLIS, NACTAERO ,&
  &     PTSTEP ,ZDELP, PRS1, PRSF1, PGEOH, ZQP, PTP,&
  &     ZLP, ZIP, ZAP, ZPTROP, ZALB, PWND, PLSM, ZCSZA, PGELAT, PGELAM,&
