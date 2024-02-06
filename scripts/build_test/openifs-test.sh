@@ -42,21 +42,25 @@ PRINT_HELP=0
 DO_CREATE=0
 DO_BUILD=0
 DO_TEST=0
-PLATFORM="hpc2020"
+#PLATFORM="hpc2020"
 LABEL_REGEX='.*'
 LABEL_EXCLUDE_REGEX=''
 LIST_LABELS=0
 NUM_THREADS=0
+TESTS_REGEX=''
+TESTS_EXCLUDE_REGEX=''
 
-while getopts hbcj:lL:p:t OPTION ; do
+while getopts hbcj:lL:R:tx: OPTION ; do
     case "${OPTION}" in
         h) PRINT_HELP=1 ;;
         b) DO_BUILD=1 ;;
         c) DO_CREATE=1 ;;
         l) LIST_LABELS=1 ;;
         L) LABEL_REGEX="${OPTARG}" ;;
+        R) TESTS_REGEX="${OPTARG}" ;;
         t) DO_TEST=1 ;;
         j) NUM_THREADS="${OPTARG}" ;;
+        x) TESTS_EXCLUDE_REGEX="${OPTARG}" ;;
         # Unknown options are to be passed to ifs-bundle build.
         # First unknown option triggers end of processing options to
         # git-ifstest
@@ -100,27 +104,36 @@ if [[ ${DO_CREATE} == 0 && ${DO_BUILD} == 0 && ${DO_TEST} == 0 ]] ; then
     log_echo "        create sources (-c), build (-b) and test (-t) will all execute"
 fi
 
-# Identify the platform using the $OIFS_ARCH=arch/<site>/<platform>/<compiler>/<compiler_version>
-# following command assumes this dir structure and search for dir in path that comes 2 after 
-# arch. 
-# Check the arguments for --arch, this takes precedence
+# Use the OIFS_HOST and OIFS_PLATFORM defined in oifs-config.edit_me.sh to initialise
+# PLATFORM AND SITE
+PLATFORM=$OIFS_PLATFORM
+SITE="$OIFS_HOST"
+#
+# Then check whether --arch is a command line argument  
+# If provided, identify the platform using the arch/<site>/<platform>/<compiler>/<compiler_version>
+# Following command assumes this dir structure and search for dir in path that comes 2 after 
+# arch. Check the arguments for --arch, this takes precedence and reset OIFS_ARCH and 
+# resets PLATFORM AND SITE
+#
 for arg in "$@" ; do
-    option=$(echo "${arg}" | awk -F= '{print $1}')
-    if [[ $option == "--arch" ]] ; then
-      log_echo "[WARNING]: Using command line architecture ${arg} rather OIFS_ARCH in config file" 
-      OIFS_ARCH=$(echo "${arg}" | awk -F= '{print $2}')
+  option=$(echo "${arg}" | awk -F= '{print $1}')
+  if [[ $option == "--arch" ]] ; then
+    log_echo "[WARNING]: Using command line architecture ${arg} rather OIFS_ARCH in config file" 
+    OIFS_ARCH=$(echo "${arg}" | awk -F= '{print $2}')
+    #
+    target_directory=arch
+    #
+    if [[ -n "$OIFS_ARCH" && "$OIFS_ARCH" != "local" ]] ; then
+      PLATFORM=$(echo "$OIFS_ARCH" | grep -oP "(?<=/$target_directory/).*" | awk -F'/' '{print $2}')
+      SITE=$(echo "$OIFS_ARCH" | grep -oP "(?<=/$target_directory/).*" | awk -F'/' '{print $1}')
+    else 
+      PLATFORM="local"
+      SITE="local"
     fi
+  fi
 done
 
-target_directory=arch
-if [[ -n "$OIFS_ARCH" && "$OIFS_ARCH" != "local" ]] ; then
-  PLATFORM=$(echo "$OIFS_ARCH" | grep -oP "(?<=/$target_directory/).*" | awk -F'/' '{print $2}')
-  SITE=$(echo "$OIFS_ARCH" | grep -oP "(?<=/$target_directory/).*" | awk -F'/' '{print $1}')
-else 
-  PLATFORM="local"
-  SITE="local"
-fi
-log_echo "[INFO]: Site for platform = $SITE and the platform = $PLATFORM"
+log_echo "[INFO]: Site/host of platform = $SITE and the platform = $PLATFORM"
 
 # set number of threads for the system
 # default number of threads taken from the IFS. 
@@ -146,6 +159,21 @@ readonly DO_BUILD
 readonly DO_TEST
 readonly PLATFORM
 readonly NUM_THREADS
+readonly TESTS_REGEX
+readonly TESTS_EXCLUDE_REGEX
+
+if [[ "${DO_CREATE}" -eq 0 ]] && [[ "${DO_BUILD}" -eq 0 ]]; then
+    # Will not detect "-j <DEFAULT_NUM_THREADS>" used incorrectly
+    [[ "${NUM_THREADS}" -ne ${DEFAULT_NUM_THREADS} ]] && \
+                                              unused "-j" "create or build"
+fi
+if [[ "${DO_TEST}" -eq 0 ]]; then
+    [[ "${LIST_LABELS}" -eq 1 ]]                   && unused "-l" "test"
+    # Will not detect "-L .*" used incorrectly
+    [[ "${LABEL_REGEX}" != '.*' ]]                 && unused "-L" "test"
+    [[ -n "${TESTS_REGEX}" ]]                      && unused "-R" "test"
+    [[ -n "${TESTS_EXCLUDE_REGEX}" ]]              && unused "-x" "test"
+fi
 
 if [[ "$PLATFORM" == "hpc2020" ]] ; then
   IGT_BUILD_LAUNCHER="${IGT_BUILD_LAUNCHER-srun -c ${NUM_THREADS} --mem=60GB --time=60}"
@@ -229,9 +257,10 @@ if [[ ${DO_TEST} == 1 ]] ; then
         . ./env.sh
         # Don't add ' || true' to this - breaks use within 'git
         # bisect' (see IGT-85)
-        ${IGT_TEST_LAUNCHER} ctest --tests-regex '^ifs_' \
+        ${IGT_TEST_LAUNCHER} ctest --tests-regex "^ifs_.*(${TESTS_REGEX})" \
               --label-regex "${LABEL_REGEX}" \
-              --label-exclude "${LABEL_EXCLUDE_REGEX}" | tee -a "$OIFS_LOGFILE"
+              --label-exclude "${LABEL_EXCLUDE_REGEX}" \
+              --exclude-regex "${TESTS_EXCLUDE_REGEX}" \ | tee -a "$OIFS_LOGFILE"
         if grep -q '100% tests passed, 0 tests failed' "$OIFS_LOGFILE"; then
           log_echo "[INFO]: Good news - ctest has passed" 
           log_echo "        openifs is ready for experiment and SCM testing"

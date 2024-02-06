@@ -11,6 +11,10 @@
 #   source ./oifs-config.edit_me.sh
 #
 #
+#--- set machine specific settings -----------------------------
+
+export OIFS_HOST="ecmwf"
+export OIFS_PLATFORM="hpc2020"
 
 #--- set principal OIFS variables ------------------------------
 
@@ -28,7 +32,7 @@ export OIFS_DATA_DIR="${PERM}/oifs_data"
 #---Set the path for the arch directory. Depending on system,i.e.,
 #---all libs are installed on the sytem, this is not required,
 #---so set to an empty string OIFS_ARCH=""
-export OIFS_ARCH="./arch/ecmwf/hpc2020"
+export OIFS_ARCH="./arch/${OIFS_HOST}/${OIFS_PLATFORM}"
 
 #---Path to the executable for 3d global model. This is the
 #---default path for the exe, produced by openifs-test.sh.
