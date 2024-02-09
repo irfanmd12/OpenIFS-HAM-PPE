@@ -7,8 +7,8 @@ At 48r1 and beyond, the version naming has changed, so that releases are defined
 by the tag name used in git, with the format oifs48r1_<year><month><day>. This
 name is replicated in the name of the download tar file.  
 
-OpenIFS Home Page:
-https://software.ecmwf.int/wiki/display/OIFS/
+OpenIFS User Guide (48r1):
+https://confluence.ecmwf.int/display/OIFS/OpenIFS+48r1+User+Guide
 
 openifs-48r1 release - tag oifs48r1_20240209
 --------------------
