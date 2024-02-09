@@ -2,10 +2,21 @@
 ECMWF OpenIFS - CHANGES
 =======================
 
+This file contains a brief overview of the changes in OpenIFS releases since 43r1. 
+At 48r1 and beyond, the version naming has changed, so that releases are defined 
+by the tag name used in git, with the format oifs48r1_<year><month><day>. This
+name is replicated in the name of the download tar file.  
+
 OpenIFS Home Page:
 https://software.ecmwf.int/wiki/display/OIFS/
 
-openifs-48r1 release
+openifs-48r1 release - tag oifs48r1_20240209
+--------------------
+- bug fix for the SCM radiation time 
+- updates to openifs-test scripts and oifs-config.edit_me.sh 
+    - allow user to define system host and platform 
+
+openifs-48r1 release - tag oifs48r1_20240105
 --------------------
 - restructure of scripts directory so it includes directories
    - build_test - with a rewrite of openifs-test, which is closer to ifstest
