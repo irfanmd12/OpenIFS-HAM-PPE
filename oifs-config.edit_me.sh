@@ -16,7 +16,10 @@
 export OIFS_HOST="ecmwf"
 export OIFS_PLATFORM="hpc2020"
 
-#--- set principal OIFS variables ------------------------------
+#--- if OIFS_DEBUGGER is set, oifs-run can use it to activate debugger ---------
+export OIFS_DEBUGGER="DDT"
+
+#--- set principal OIFS variables ----------------------------------------------
 
 export OIFS_CYCLE=48r1
 
