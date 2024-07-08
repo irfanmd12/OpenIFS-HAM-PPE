@@ -2105,7 +2105,6 @@ ELSE
 ENDIF
 WRITE(UNIT=KULOUT,FMT='('' INBLW,NTSW,NSW SET EQUAL TO:'',3I3)') INBLW,NTSW,NSW
 
-
 !-- routine specific to the UV processor
 IF (LUVPROC) THEN
   NUVTIM = NUVTIM * INT(RDAY)
@@ -2116,7 +2115,6 @@ ENDIF
 
 !*       6.    INITIALIZE AEROSOL OPTICAL PARAMETERS AND DISTRIBUTION
 !              ------------------------------------------------------
-
 ! -      6.0.  PARAMETERS FOR M7 AEROSOL
 !
 IF (NACTAERO > 0) THEN
@@ -2126,6 +2124,7 @@ IF (NACTAERO > 0) THEN
      ALLOCATE(YDAERM7%M7SSA(  NPROMA, NFLEVG, NTSW,  NGPBLKS))
      ALLOCATE(YDAERM7%M7ASYM( NPROMA, NFLEVG, NTSW,  NGPBLKS))
      ALLOCATE(YDAERM7%M7AODLW(NPROMA, NFLEVG, NTSW+2,NGPBLKS))
+     ! RCHG -> be careful with this initializations in the case of parallel programming.
      YDAERM7%M7AOD(:,:,:,:)   = 0.0_JPRB
      YDAERM7%M7SSA(:,:,:,:)   = 0.0_JPRB
      YDAERM7%M7ASYM(:,:,:,:)  = 0.0_JPRB
