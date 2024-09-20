@@ -1595,7 +1595,6 @@ CONTAINS
              cfile=TRIM(TM5M7_DATADIR)//'lut_optical_properties_M7.nc'
 #endif
 
-
              CALL message('ham_rad_initialize', 'Reading lookup table from '//TRIM(ADJUSTL(cfile)), level=em_info)
              INQUIRE (file=cfile,exist=lex)
 
@@ -1618,9 +1617,8 @@ CONTAINS
                      "pp180_2", lut2_pp180, ierr                 )
 
              ELSE
-
                 CALL message('ham_rad_initialize','file '//TRIM(ADJUSTL(cfile))//' not available', level=em_error)
-
+                CALL finish('ham_rad_initialize','file '//TRIM(ADJUSTL(cfile))//' missing!',1)
              END IF
 
           END IF
@@ -1662,9 +1660,8 @@ CONTAINS
                    CALL read_var_nf77_3d (cfile,        "nr",       "ni",     "dis",     &
                         "sigma_2_lw", lut4_sigma, ierr                 )
                 ELSE
-
                    CALL message('ham_rad_initialize','file '//TRIM(ADJUSTL(cfile))//' not available', level=em_error)
-
+                   CALL finish('ham_rad_initialize','file '//TRIM(ADJUSTL(cfile))//' missing!',1)
                 END IF
 
              END IF
