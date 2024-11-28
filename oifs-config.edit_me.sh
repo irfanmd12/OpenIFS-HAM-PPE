@@ -26,8 +26,8 @@ export OIFS_HOME="${HOME}/openifs-48r1"
 
 #---It is recommended that the openifs-expt and oifs_data dir
 #---exist in a location designed for permanent storage-----------
-export OIFS_EXPT="${PERM}"
-export OIFS_DATA_DIR="${PERM}/oifs_data"
+export OIFS_EXPT="${HOME}/openifs-expt"
+export OIFS_DATA_DIR="${OIFS_HOME}/openifs-data"
 
 #---Set the path for the arch directory. Depending on system,i.e.,
 #---all libs are installed on the sytem, this is not required,
@@ -60,9 +60,9 @@ export SCM_EXEC="${OIFS_HOME}/build/bin/MASTER_scm.DP"
 
 #---Default assumed paths, only change if you know what you are doing
 export SCM_TEST="${OIFS_HOME}/scripts/scm"
-export SCM_RUNDIR="${OIFS_EXPT}/scm_openifs/48r1/scm-projects/ref48r1"
-export SCM_PROJDIR="${OIFS_EXPT}/scm_openifs/48r1/scm-projects"
 export SCM_VERSIONDIR="${OIFS_EXPT}/scm_openifs/48r1"
+export SCM_PROJDIR="${SCM_VERSIONDIR}/scm-projects"
+export SCM_RUNDIR="${SCM_PROJDIR}/ref48r1"
 export SCM_LOGFILE="${SCM_RUNDIR}/scm_run_log.txt"
 
 alias scm_env="env -0 | sort -z | tr '\0' '\n' | grep -a SCM_"

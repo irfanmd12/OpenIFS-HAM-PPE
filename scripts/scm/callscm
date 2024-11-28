@@ -28,28 +28,29 @@ set -e
 log_echo ()
 {
   builtin echo "$@" | tee -a "$SCM_LOGFILE"
+
 }
 
 usage_info()
 {
-  log_echo "----------------------------------------------------------------"
-  log_echo "usage_info in callscm called because" "$1"
-  log_echo "----------------------------------------------------------------"
-  log_echo "callscm is a wrapper for a wrapper script to call IFS SCM (run.scm) to"
-  log_echo "efficiently loop over cases and timesteps"
-  log_echo ""
-  log_echo "callscm usage :"
-  log_echo "callscm -h -c <case_name or list of case_names> -t <timestep or list of timesteps>"
-  log_echo "        -x <expt_name>"
-  log_echo "where :"
-  log_echo "-h is help which returns basic usage options and exits"
-  log_echo "-c case_name or list of case_names (space delimited) of the case study" 
-  log_echo "   used for namelist and output directory. Default list is"
-  log_echo "   \"DYCOMS BOMEX TWPICE\" "
-  log_echo "-t timestep or list of timesteps in seconds. The default is 450s. An" 
-  log_echo "   example of a list is \"1800 900 300\" "
-  log_echo "-x expt_name shortname to identify experiment. Default is ref-oifs-scm"
-  log_echo "----------------------------------------------------------------"
+  echo "----------------------------------------------------------------"
+  echo "usage_info in callscm called because" "$1"
+  echo "----------------------------------------------------------------"
+  echo "callscm is a wrapper for a wrapper script to call IFS SCM (run.scm) to"
+  echo "efficiently loop over cases and timesteps"
+  echo ""
+  echo "callscm usage :"
+  echo "callscm -h -c <case_name or list of case_names> -t <timestep or list of timesteps>"
+  echo "        -x <expt_name>"
+  echo "where :"
+  echo "-h is help which returns basic usage options and exits"
+  echo "-c case_name or list of case_names (space delimited) of the case study" 
+  echo "   used for namelist and output directory. Default list is"
+  echo "   \"DYCOMS BOMEX TWPICE\" "
+  echo "-t timestep or list of timesteps in seconds. The default is 450s. An" 
+  echo "   example of a list is \"1800 900 300\" "
+  echo "-x expt_name shortname to identify experiment. Default is ref-oifs-scm"
+  echo "----------------------------------------------------------------"
 }
 
 #-------------------------------------------------------------------------------
