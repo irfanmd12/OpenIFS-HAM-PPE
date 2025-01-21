@@ -1591,7 +1591,6 @@ CONTAINS
           cfile='lut_optical_properties.nc'
 #else
           IF (MYPROC==RPRC) THEN !alaakso MUUTA TAMA
-             !cfile='/ec/res4/hpcperm/nklw/oifs48r1-data/lut_m7/lut_optical_properties_M7.nc'
              cfile=TRIM(TM5M7_DATADIR)//'lut_optical_properties_M7.nc'
 #endif
 
@@ -1649,7 +1648,6 @@ CONTAINS
              cfile='lut_optical_properties_lw.nc'
 #else
              IF (MYPROC==RPRC) THEN !alaakso MUUTA TAMA
-                !cfile='/ec/res4/hpcperm/nklw/oifs48r1-data/lut_m7/lut_optical_properties_M7_lw.nc'
                 cfile=TRIM(TM5M7_DATADIR)//'lut_optical_properties_lw_M7.nc'
 #endif
                 CALL message('ham_rad_initialize', 'Reading lookup table from '//TRIM(ADJUSTL(cfile)), level=em_info)
