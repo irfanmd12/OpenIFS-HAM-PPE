@@ -144,6 +144,7 @@ TYPE(MODAL_EMISSIONS), DIMENSION(NMOD), TARGET :: EMIS_MASS
 TYPE(MODAL_EMISSIONS), DIMENSION(NMOD), TARGET :: EMIS_NUMBER
 
 REAL(KIND=JPRB) :: ZAEROCLIS(KLON,KLEV,2) 
+REAL(KIND=JPRB) :: ZCFLX(KLON,KTRAC)
 REAL(KIND=JPRB) :: ZFAERO(KLON,YDMODEL%YRML_GCONF%YGFL%NACTAERO)    
 REAL(KIND=JPRB) :: ZAEROK(KLON,KLEV,YDMODEL%YRML_GCONF%YGFL%NACTAERO)
 REAL(KIND=JPRB) :: ZTAEROK(KLON,KLEV,YDMODEL%YRML_GCONF%YGFL%NACTAERO)
@@ -349,12 +350,13 @@ ZTAEROK(KIDIA:KFDIA, 1:KLEV, 1:NACTAERO) = PTENC(KIDIA:KFDIA, 1:KLEV, KAERO(1):K
 PEMIDIAG(KIDIA:KFDIA,        1:NACTAERO) = 0.0_JPRB
 
 ! RCHG: FIXME -> there were are recurrent sematic error ARRAY(:) = 0.0_JPRB is dangerous.
-ZOMBF(KIDIA:KFDIA) = 0.0_JPRB   
+ZOMBF(KIDIA:KFDIA) = 0.0_JPRB
 ZOMFF(KIDIA:KFDIA) = 0.0_JPRB
 ZOMGF(KIDIA:KFDIA) = 0.0_JPRB
 ZBCFF(KIDIA:KFDIA) = 0.0_JPRB
 ZBCBF(KIDIA:KFDIA) = 0.0_JPRB
 ZBCGF(KIDIA:KFDIA) = 0.0_JPRB
+ZCFLX(KIDIA:KFDIA,:) = 0.0_JPRB
 
 !-----------------------------------------------------------------------
 
@@ -445,15 +447,23 @@ CALL TM5M7_SRC_DUST( YDEPHY, YDEAERMAP, YDEAERSRC, KIDIA, KFDIA, KLON, KLEV, KTI
 !         I keep current implementation. 
 
 DO JL=KIDIA,KFDIA
-  PCFLX(JL,KAERO(iacs_n)) = PCFLX(JL,KAERO(iacs_n)) + emis_number(mode_acs)%d3(JL,KLEV,4)
-  PCFLX(JL,KAERO(icos_n)) = PCFLX(JL,KAERO(icos_n)) + emis_number(mode_cos)%d3(JL,KLEV,4)
-  PCFLX(JL,KAERO(issacs)) = PCFLX(JL,KAERO(issacs)) + emis_mass(mode_acs)%d3(JL,KLEV,4)
-  PCFLX(JL,KAERO(isscos)) = PCFLX(JL,KAERO(isscos)) + emis_mass(mode_cos)%d3(JL,KLEV,4)
+  PCFLX(JL,KAERO(iacs_n)) = 0.0
+  PCFLX(JL,KAERO(icos_n)) = 0.0
+  PCFLX(JL,KAERO(issacs)) = 0.0
+  PCFLX(JL,KAERO(isscos)) = 0.0
+  PCFLX(JL,KAERO(iaci_n)) = 0.0
+  PCFLX(JL,KAERO(icoi_n)) = 0.0
+  PCFLX(JL,KAERO(iduaci)) = 0.0
+  PCFLX(JL,KAERO(iducoi)) = 0.0
 
-  PCFLX(JL,KAERO(iaci_n)) = PCFLX(JL,KAERO(iaci_n)) + emis_number(mode_aci)%d3(JL,KLEV,1)
-  PCFLX(JL,KAERO(icoi_n)) = PCFLX(JL,KAERO(icoi_n)) + emis_number(mode_coi)%d3(JL,KLEV,1)
-  PCFLX(JL,KAERO(iduaci)) = PCFLX(JL,KAERO(iduaci)) + emis_mass(mode_aci)%d3(JL,KLEV,1)
-  PCFLX(JL,KAERO(iducoi)) = PCFLX(JL,KAERO(iducoi)) + emis_mass(mode_coi)%d3(JL,KLEV,1)
+  ZCFLX(JL,KAERO(iacs_n)) = emis_number(mode_acs)%d3(JL,KLEV,4)*(-1._JPRB)
+  ZCFLX(JL,KAERO(icos_n)) = emis_number(mode_cos)%d3(JL,KLEV,4)*(-1._JPRB)
+  ZCFLX(JL,KAERO(issacs)) = emis_mass(mode_acs)%d3(JL,KLEV,4)*(-1._JPRB)
+  ZCFLX(JL,KAERO(isscos)) = emis_mass(mode_cos)%d3(JL,KLEV,4)*(-1._JPRB)
+  ZCFLX(JL,KAERO(iaci_n)) = emis_number(mode_aci)%d3(JL,KLEV,1)*(-1._JPRB)
+  ZCFLX(JL,KAERO(icoi_n)) = emis_number(mode_coi)%d3(JL,KLEV,1)*(-1._JPRB)
+  ZCFLX(JL,KAERO(iduaci)) = emis_mass(mode_aci)%d3(JL,KLEV,1)*(-1._JPRB)
+  ZCFLX(JL,KAERO(iducoi)) = emis_mass(mode_coi)%d3(JL,KLEV,1)*(-1._JPRB)
 
   PTENC(JL,KLEV, KAERO(iacs_n)) = PTENC(JL,KLEV, KAERO(iacs_n)) + emis_number(mode_acs)%d3(JL,KLEV,4) * RG / PDELP(JL,KLEV) 
   PTENC(JL,KLEV, KAERO(icos_n)) = PTENC(JL,KLEV, KAERO(icos_n)) + emis_number(mode_cos)%d3(JL,KLEV,4) * RG / PDELP(JL,KLEV) 
@@ -467,13 +477,14 @@ DO JL=KIDIA,KFDIA
 
 ENDDO
 
-DO IMODE=1,NMOD                                 ! loop in each mode 
-  DO INMODE=0,MODE_NM_SED(IMODE)                ! loop in aerosols species per mode 
-     JN = MODE_TRACERS_SED(INMODE,IMODE)        ! retrieve indentifier of each specie
-     PEMIDIAG(JL,KAERO(JN))=PCFLX(JL,KAERO(JN)) ! assign PCFLX to emissions (we still not added dep. to PCFLX) 
-  ENDDO 
+DO JL=KIDIA,KFDIA
+  DO IMODE=1,NMOD                                 ! loop in each mode 
+    DO INMODE=0,MODE_NM_SED(IMODE)                ! loop in aerosols species per mode 
+       JN = MODE_TRACERS_SED(INMODE,IMODE)        ! retrieve indentifier of each specie
+       PEMIDIAG(JL,KAERO(JN))= PEMIDIAG(JL,KAERO(JN)) + ZCFLX(JL,KAERO(JN))*(-1._JPRB) ! assign ZCFLX to emissions (we still not added dep. to PCFLX) 
+    ENDDO
+  ENDDO
 ENDDO
-
 
 ! RCHG -> This is outside the previous loop so it is important to initialize PEMIDIAG(:,:) = 0. 
 !         at begining of this subroutine. Note that here we are not filling PCFLX 
@@ -880,6 +891,7 @@ SUBROUTINE BC_SRC_43R3()
 END SUBROUTINE
 
 SUBROUTINE ADD_TOFLUX()
+  emit(KIDIA:KFDIA,:) = 0.0
   DO IMODE=1,NMOD                           ! loop in each mode 
     DO INMODE=0,MODE_NM_SED(IMODE)          ! loop in aerosols species per mode 
        JN = MODE_TRACERS_SED(INMODE,IMODE)  ! retrieve indentifier of each specie
@@ -894,9 +906,6 @@ SUBROUTINE ADD_TOFLUX()
           emit(KIDIA:KFDIA,:) = emis_mass(IMODE)%d3(KIDIA:KFDIA,:,inmode)
        endif
        ! Change units from kg/m2/sec to kg/kg/sec and update tendency..
-         !write(*,*) "JN",JN
-         !write(*,*) "KAERO(JN)",KAERO(JN)
-         !write(*,*) "NACTAERO",NACTAERO
        DO JL=KIDIA,KFDIA
          ! Should limit to troposphere?! (for now sfc only)
           !JK=91
@@ -907,7 +916,7 @@ SUBROUTINE ADD_TOFLUX()
           !   write(2020,*)jk,emit(jl,jk)
           !end if
           !write(2929,*)JN,KAERO(JN)
-          PEMIDIAG(JL,KAERO(JN))=PEMIDIAG(JL,JN)+sum(emit(JL,:))
+          PEMIDIAG(JL,KAERO(JN))=PEMIDIAG(JL,KAERO(JN))+sum(emit(JL,:))
          DO JK=1,KLEV
             !PCFLX(JL,KAERO(JN))=PCFLX(JL,KAERO(JN))+emit(JL,JK)
             

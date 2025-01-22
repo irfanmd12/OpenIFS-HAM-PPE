@@ -436,7 +436,7 @@ CONTAINS
                 DO JK=1,KLEV
                    PTENC(KIDIA:KFDIA,JK,ITRAC_NUM) = PTENC(KIDIA:KFDIA,JK,ITRAC_NUM) - ZPROFILE(KIDIA:KFDIA,JK) * ZFLUX_NUM(KIDIA:KFDIA)
                 ENDDO
-                PCFLX(KIDIA:KFDIA,ITRAC_NUM) = PCFLX(KIDIA:KFDIA,ITRAC_NUM) + ZSFCFLUX_NUM(KIDIA:KFDIA)
+                PCFLX(KIDIA:KFDIA,ITRAC_NUM) = PCFLX(KIDIA:KFDIA,ITRAC_NUM) + ZFLUX_NUM(KIDIA:KFDIA)
             ENDIF
 
             KFOUND = KFOUND + 1
@@ -613,8 +613,8 @@ CONTAINS
     ! words: DENSITY(1:NACTAERO) with DENSITY = DENSITY(KAERO(ITRAC_NUM))
     !
     !-----------------------------------------------------------------------------------------------
-    NUM_SCALE       = EXP(1.5*(LOG(YDEMIS_DESC%PSD_SIGMA))**2)
-    MASS_TO_NUM_PSD = 3./(4.*RPI*(NUM_SCALE**3)*YDEMIS_DESC%MASS_DENSITY)                     ! RPI -> real pi inherited from main sub.
+    NUM_SCALE       = EXP(4.5*(LOG(YDEMIS_DESC%PSD_SIGMA))**2)
+    MASS_TO_NUM_PSD = 3./(4.*RPI*NUM_SCALE*YDEMIS_DESC%MASS_DENSITY)                     ! RPI -> real pi inherited from main sub.
     MASS_TO_NUM_EMI = MASS_TO_NUM_PSD/(YDEMIS_DESC%PSD_RADIUS**3)
 
     ! FLUX OUTPUTS 

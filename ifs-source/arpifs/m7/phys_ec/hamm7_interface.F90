@@ -318,8 +318,8 @@ TYPE(MODAL_DATA), DIMENSION(NMOD), TARGET :: DENS_MODE
 REAL(KIND=JPRB), ALLOCATABLE ::    ZAERNGT(:,:)
 
 REAL(KIND=JPRB) :: ZDEGRAD, ZEPSCOV, ZEPSWAT, ZRWSAT, ZRWPWP
-REAL(KIND=JPRB) :: ZQLWP(KLON,KLEV)
-REAL(KIND=JPRB) :: ZTMPA
+REAL(KIND=JPRB) :: ZQLWP(KLON,KLEV) !, ZQLWP2(KLON,KLEV)
+REAL(KIND=JPRB) :: ZTMPA, ZTEMP, ZDPOG, ZQIWP, ZPODT
 
 LOGICAL         :: LLIQCLD(KLON,KLEV) ! logical for liquid cloud
 LOGICAL         :: LICECLD(KLON,KLEV) ! logical for ice cloud
@@ -365,6 +365,7 @@ REAL(KIND=JPHOOK) :: ZHOOK_HANDLE
 ! variables for the M7 call
 REAL(KIND=JPRB) :: ZGRVOL(KLON,KLEV) !grid box volume for diagnostics
 REAL(KIND=JPRB) :: ZPBL(KLON) !planetary boundary layer top level (in vdfmain.F90 ITOP=1)
+REAL(KIND=JPRB) :: ZTMP(KLON) !temporary array to accumulate diagnostics
 REAL(KIND=JPRB) :: ZXTM0(KLON,KLEV,ntrac) !tracer mixing ratios for HAM
 REAL(KIND=JPRB) :: ZXTM1(KLON,KLEV,ntrac) !tracer mixing ratios for HAM
 REAL(KIND=JPRB) :: ZXTTE(KLON,KLEV,ntrac) !tracer tendency for HAM
@@ -400,15 +401,23 @@ REAL(KIND=JPRB) :: ZDUM2D(KLON,KLEV) !convective flux needed only for conv. case
 REAL(KIND=JPRB) :: ZLFRAC_SO2(KLON,KLEV) !liquid tracer fraction (SO2) -ham specific-
 REAL(KIND=JPRB) :: ZDPG(KLON,KLEV) !dp/g
 REAL(KIND=JPRB) :: ZQP(KLON,KLEV) !full level humidity with treshold
+
 LOGICAL :: LSTRAT  !logical switch for stratiform or convective case (TRUE for strat., FALSE for conv.)
-REAL(KIND=JPRB) :: ZFEVAPR(KLON,KLEV) !evaporation of rain [kg/m2/s]
-REAL(KIND=JPRB) :: ZFSUBLS(KLON,KLEV) !sublimation of snow [kg/m2/s]
-REAL(KIND=JPRB) :: ZMRATEPR(KLON,KLEV) !rain formation rate in cloudy part
-REAL(KIND=JPRB) :: ZMRATEPS(KLON,KLEV) !ice formation rate in cloudy part
+REAL(KIND=JPRB) :: ZFEVAPR_cov(KLON,KLEV) !evaporation of rain, convective case [kg/m2/s]
+REAL(KIND=JPRB) :: ZFSUBLS_cov(KLON,KLEV) !sublimation of snow, convective case [kg/m2/s]
+REAL(KIND=JPRB) :: ZFEVAPR_str(KLON,KLEV) !evaporation of rain, stratiform case [kg/m2/s]
+REAL(KIND=JPRB) :: ZFSUBLS_str(KLON,KLEV) !sublimation of snow, stratiform case [kg/m2/s]
+REAL(KIND=JPRB) :: ZMRATEPR_cov(KLON,KLEV) !rain formation rate in cloudy part, convective case
+REAL(KIND=JPRB) :: ZMRATEPS_cov(KLON,KLEV) ! ice formation rate in cloudy part, convective case
+REAL(KIND=JPRB) :: ZMRATEPR_str(KLON,KLEV) !rain formation rate in cloudy part, stratiform case
+REAL(KIND=JPRB) :: ZMRATEPS_str(KLON,KLEV) ! ice formation rate in cloudy part, stratiform case
+
 REAL(KIND=JPRB) :: ZMSNOWACL(KLON,KLEV) !accretion rate of snow with cloud droplets in cloudy part
 REAL(KIND=JPRB) :: ZFLXR, ZFLXS, ZFLXRB, ZFLXSB !variables to calculate rain and snow evap/formation
 REAL(KIND=JPRB) :: ZLP(KLON,KLEV) !temporary variable for cloud water content
 REAL(KIND=JPRB) :: ZIP(KLON,KLEV) !temporary variable for cloud ice water content
+REAL(KIND=JPRB) :: ZLPU(KLON,KLEV) !temporary variable for cloud water content
+REAL(KIND=JPRB) :: ZIPDUM(KLON,KLEV) !temporary variable for cloud ice water content
 ! variables for ICNC calculations
 REAL(KIND=JPRB) :: ZICNC(KLON,KLEV) ! ice crystal number concentration [#/cm3]
 ! added here variables for dry deposition and sedimentation
@@ -471,6 +480,7 @@ INTEGER(KIND=JPIM) :: ISO4_C, ISSO4_C ! temporary tracer index of gas-phase SO4 
 ! [RCHG -> non used]  REAL(KIND=JPRB) :: TEST7(KLON,KLEV), TEST8(KLON,KLEV)
 
 REAL(KIND=JPRB) :: PAOD(KLON,NASWBAND), PSSA(KLON,NASWBAND), PABS(KLON,NASWBAND), PASY(KLON,NASWBAND),PFAOD(KLON,NASWBAND)
+REAL(KIND=JPRB) :: PAOD_LW(KLON,16)
 
 
 !-----------------------------------------------------------------------
@@ -1018,9 +1028,13 @@ SELECT CASE (TRIM(AERO_SCHEME))
          ZTKEM1, ZWCAPE, PVERVEL, ZRHO, & ! turbulent kinetic energy, CAPE contr. to conv. vert. veloc. [m s-1], large scale vert. veloc.
          ZW, ZWPDF)
 
+    DO JT = 1,NTRAC
+      ZXTP1(KIDIA:KFDIA,1:KLEV,JT)  = ZXTM1(KIDIA:KFDIA,1:KLEV,JT) + ZXTTE(KIDIA:KFDIA,1:KLEV,JT) * TIME_STEP_LEN
+    END DO
+
     IF (ncd_activ == 2 .OR. nccndiag > 0) THEN
       CALL ham_activ_koehler_ab(KFDIA, KLON, KLEV, ZKROW, KTDIA, & ! krow=1 ktdia=1
-           ZXTM1, PTP, ZA, ZB)
+           ZXTP1, PTP, ZA, ZB)
     END IF
 
     DO JCLASS = 1,nclass! nclass=7
@@ -1040,7 +1054,7 @@ SELECT CASE (TRIM(AERO_SCHEME))
 
     CALL HAM_ACTIV_ABDULRAZZAK_GHAN( KFDIA, KLON, KLEV, ZKROW, KTDIA,  & ! in original 1 = ktdia... for diagnostics so krow=1 and ktdia=1
                                    & ZCDNCACT, ZESW, ZRHO,             & ! number of activated particles, saturation vapor pressure, air density
-                                   & ZXTM1, PTP, PRSF1, ZQP,           & ! tracer mix rat, temperature, air pressure, spec. humid.
+                                   & ZXTP1, PTP, PRSF1, ZQP,           & ! tracer mix rat, temperature, air pressure, spec. humid.
                                    & ZW, ZWPDF, ZA, ZB, ZRDRY,         & ! mean udr veloc, pdf of udr. veloc, Koehler A, Koehler B, dry radius
                                    & ZNACT, ZFRACN, ZSC, ZRC, ZSMAX)     ! num. act. part., frac ", crit. ssat., crit. radius, max ssat
     CALL GSTATS(2502,1)
@@ -1052,9 +1066,8 @@ SELECT CASE (TRIM(AERO_SCHEME))
      !<-- Store CDNC (number of activated particles) and ICNC as a number mixing ratio to tracer values and to PGFL fields
      ZXTM1(KIDIA:KFDIA,1:KLEV,idt_cdnc) = (MAX(ZCDNCACT(KIDIA:KFDIA,1:KLEV),((1.0E6_JPRB)*1._JPRB)))/ZRHO(KIDIA:KFDIA,1:KLEV) ! [#/kg] and treshold CDNC to 1 cm-3
      ZXTM1(KIDIA:KFDIA,1:KLEV,idt_icnc) = (1.0E6_JPRB)*ZICNC(KIDIA:KFDIA,1:KLEV)/ZRHO(KIDIA:KFDIA,1:KLEV) !ice crystal number conc = #/cm3 --> number mix rat [#/kg]
-
-     PGFL(KIDIA:KFDIA,1:KLEV,YCDNC%MP9_PH) = MAX(((1.0E-6_JPRB)*ZCDNCACT(KIDIA:KFDIA,1:KLEV)),1._JPRB) ! add CDNC to PGFL field (convert from #/m3 to #/cm3) and treshold minimum value to 1 cm-3
-     PGFL(KIDIA:KFDIA,1:KLEV,YICNC%MP9_PH) = ZICNC(KIDIA:KFDIA,1:KLEV) ! add ICNC to PGFL field (does not need convert)
+     PGFL(KIDIA:KFDIA,1:KLEV,YCDNC%MP9_PH) = 1.0E-6_JPRB*(PGFL(KIDIA:KFDIA,1:KLEV,YCDNC%MP9_PH)+MAX((ZCDNCACT(KIDIA:KFDIA,1:KLEV)),1.0E+6_JPRB)) ! add CDNC to PGFL field (convert from #/m3 to #/cm3) and treshold minimum value to 1 cm-3
+     PGFL(KIDIA:KFDIA,1:KLEV,YICNC%MP9_PH) = 1.0E-6_JPRB*(PGFL(KIDIA:KFDIA,1:KLEV,YICNC%MP9_PH)+ZICNC(KIDIA:KFDIA,1:KLEV)*1.0E6_JPRB) ! add ICNC to PGFL field (does not need convert)
      !--> End store CDNC and ICNC
 
 
@@ -1066,21 +1079,44 @@ SELECT CASE (TRIM(AERO_SCHEME))
     reffi(KIDIA:KFDIA,1:KLEV,ZKROW) = 80._JPRB*0.64952_JPRB ! comes from ice effective radius routine (ZDEFAULT_RE_UM)
 
     ! liquid effective radius
+
+    DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      IF ( PAP(JL,JK) >=0.001_JPRB ) THEN
+        ZTEMP=1.0_JPRB/PAP(JL,JK)
+        ZDPOG=1.0/RG*(PRS1(JL,JK)-PRS1(JL,JK-1))
+
+!-- cloud and ice water path in kg m-2
+        ZQIWP        =MAX(0._JPRB,ZDPOG*PIP(JL,JK)*ZTEMP)
+        ZQLWP(JL,JK) =MAX(0._JPRB,ZDPOG*PLP(JL,JK)*ZTEMP)
+!-- cloud and ice water content in g m-3
+        ZPODT=1.0/RD*PRSF1(JL,JK)/PTP(JL,JK)
+        ZIP(JL,JK)=PIP(JL,JK)*ZPODT*ZTEMP
+        ZLP(JL,JK)=PLP(JL,JK)*ZPODT*ZTEMP
+      ELSE
+        ZQIWP = 0._JPRB
+        ZQLWP(JL,JK) = 0._JPRB
+        ZLP(JL,JK) = 0._JPRB
+        ZIP(JL,JK) = 0._JPRB
+      ENDIF
+    END DO
+   END DO
+
     DO JK=1,KLEV
       DO JL=KIDIA,KFDIA
         ZTMPA = 1.0_JPRB/MAX(ZAP(JL,JK),ZEPSEC)
         LLIQCLD(JL,JK) = ( PLP(JL,JK)*ZTMPA  ) > ZEPSEC ! logical for liquid cloud
         LICECLD(JL,JK) = ( PIP(JL,JK)*ZTMPA  ) > ZEPSEC ! logical for ice cloud
-        ZQLWP(JL,JK) = PLP(JL,JK)/MAX(ZAP(JL,JK),1.E-10_JPRB) ! calculate lwp
-        ZQLWP(JL,JK) = MIN(MAX(ZQLWP(JL,JK),0.0_JPRB),RCLDMAX) ! treshold lwp
+        ! ZQLWP2(JL,JK) = PLP(JL,JK)/MAX(ZAP(JL,JK),1.E-10_JPRB) ! calculate lwp
+        ! ZQLWP2(JL,JK) = MIN(MAX(ZQLWP2(JL,JK),0.0_JPRB),10*RCLDMAX) ! treshold lwp, lianghai changed
+
         ! effective radius calculated similarly as in radlswr.F90
         ! 2.387e-10 is 3/(4*pi*rho_liq*10^6)  [10^6 for N in right units]
-        ZRE_LIQ(JL,JK) = 1.E+06_JPRB*(2.387e-10_JPRB*ZRHO(JL,JK)*ZQLWP(JL,JK)/(MAX(PGFL(JL,JK,YCDNC%MP9_PH),10._JPRB)))**0.333_JPRB ! calculate effective radius in um (use minimum value for CDNC if CDNC is small)
-      END DO
+        ZRE_LIQ(JL,JK) = (2.387e-4_JPRB*ZRHO(JL,JK)*ZQLWP(JL,JK)/(MAX(PGFL(JL,JK,YCDNC%MP9_PH)*1.0E-6_JPRB,10._JPRB)))**0.333_JPRB ! calculate effective radius in um (use minimum value for CDNC if CDNC is small)
     END DO
-
+   END DO
     ! Add liq. eff. rad. to HAM variables (only if there is liquid cloud else minimum value)
-    REFFL(KIDIA:KFDIA,1:KLEV,ZKROW) = MERGE(ZRE_LIQ(KIDIA:KFDIA,1:KLEV),4._JPRB,LLIQCLD(KIDIA:KFDIA,1:KLEV))
+    REFFL(KIDIA:KFDIA,1:KLEV,ZKROW) = MERGE(ZRE_LIQ(KIDIA:KFDIA,1:KLEV)*1.E+6_JPRB,4._JPRB,LLIQCLD(KIDIA:KFDIA,1:KLEV))
     CALL ICE_EFFECTIVE_RADIUS(YRERAD, YDSPP_CONFIG, KIDIA, KFDIA, KLON, KLEV, &
          &  PRSF1, PTP, ZAP, PIP, PSP, PGEMU, & ! pressure, temp, cloud fr., IWC, SWC, sine of latitude
          &  reffi(1:KLON,1:KLEV,ZKROW)) ! ice effective radius (updated to mo_activ variable 'reffi' which used in mo_ham_wetdep)
@@ -1125,30 +1161,36 @@ SELECT CASE (TRIM(AERO_SCHEME))
             ZFLXS=PFPLCN(JL,JK-1)
             ZFLXRB=PFPLCL(JL,JK)
             ZFLXSB=PFPLCN(JL,JK)
-            IF (PCOVPTOT(JL,JK) > 1e-40_JPRB) THEN
-              ZMRATEPR(JL,JK) = ( ZFLXRB-ZFLXR ) / PCOVPTOT(JL,JK)
-              ZMRATEPS(JL,JK) = ( ZFLXSB-ZFLXS ) / PCOVPTOT(JL,JK)
               !same formula negatives/positives for evap or formation
-              ZFEVAPR(JL,JK) = ( ZFLXRB-ZFLXR ) / PCOVPTOT(JL,JK)
-              ZFSUBLS(JL,JK) = ( ZFLXSB-ZFLXS ) / PCOVPTOT(JL,JK)
-            ELSE
-              ZMRATEPR(JL,JK) = 0.0_JPRB
-              ZMRATEPS(JL,JK) = 0.0_JPRB
-              !same formula negatives/positives for evap or formation
-              ZFEVAPR(JL,JK) = 0.0_JPRB
-              ZFSUBLS(JL,JK) = 0.0_JPRB
-            END IF
+              ZMRATEPR_cov(JL,JK) =  ZFLXRB-ZFLXR
+              ZMRATEPS_cov(JL,JK) =  ZFLXSB-ZFLXS
+              ZFEVAPR_cov(JL,JK) =  ZFLXRB-ZFLXR
+              ZFSUBLS_cov(JL,JK) =  ZFLXSB-ZFLXS
           END DO
         END DO
-        ZMSNOWACL(KIDIA:KFDIA,1:KLEV) = ZMRATEPS(KIDIA:KFDIA,1:KLEV) !?
+
+        DO JK=1,KLEV
+          DO JL=KIDIA,KFDIA
+            ZFLXR=PFPLSL(JL,JK-1)
+            ZFLXS=PFPLSN(JL,JK-1)
+            ZFLXRB=PFPLSL(JL,JK)
+            ZFLXSB=PFPLSN(JL,JK)
+              !same formula negatives/positives for evap or formation
+              ZMRATEPR_str(JL,JK) =  ZFLXRB-ZFLXR
+              ZMRATEPS_str(JL,JK) =  ZFLXSB-ZFLXS
+              ZFEVAPR_str(JL,JK) =  ZFLXRB-ZFLXR
+              ZFSUBLS_str(JL,JK) =  ZFLXSB-ZFLXS
+          END DO
+        END DO
+
+        ZMSNOWACL(KIDIA:KFDIA,1:KLEV) = ZMRATEPS_str(KIDIA:KFDIA,1:KLEV) !?
 
         ZLFRAC_SO2(KIDIA:KFDIA,:) = 0._JPRB ! zlfrac_so2 only needed in gas scavenging and this is off for now (put this zero)
 
-        ZLP(KIDIA:KFDIA,1:KLEV) = PLP(KIDIA:KFDIA,1:KLEV) ! temporary variable for cloud water content (modified in wetdep)
-        ZIP(KIDIA:KFDIA,1:KLEV) = PIP(KIDIA:KFDIA,1:KLEV) ! temporary variable for cloud ice water content (modified in wetdep)
+        ZIPDUM(KIDIA:KFDIA,1:KLEV) = 0._JPRB  ! temporary variable for cloud ice water content (modified in wetdep)
 
-        ZTENCIH(KIDIA:KFDIA,1:KLEV,1:NTRAC)=ZXTTE(KIDIA:KFDIA,1:KLEV,1:NTRAC)
 
+        ZLPU(KIDIA:KFDIA,1:KLEV) = PLU(KIDIA:KFDIA,1:KLEV) ! temporary variable for cloud water content (modified in wetdep)
         IF (.NOT.LAERCHEM)THEN
           CALL HAM_CONV_LFRAQ_SO2(KFDIA,KLON,KLEV,PTP,ZXTM1,ZRHO,ZLP,ZLFRAC_SO2)
         END IF
@@ -1178,14 +1220,14 @@ SELECT CASE (TRIM(AERO_SCHEME))
           CALL XT_CONV_MASSFIX(KFDIA, KLON, KLEV, KLEV+1, NTRAC, ZKROW, PRSF1, PRS1, ZXTTE, .TRUE., ZDUMMY) ! call convective mass conserving (init zxtte_old)
 
           CALL WETDEP_INTERFACE(KFDIA, KLON, KLEV, 1, ZKROW, LSTRAT, & ! ktop = 1 (top level index), lstrat = FALSE for conv. case
-                  ZDPG,  ZMRATEPR, ZMRATEPS,   ZMSNOWACL,            & ! dp/g, evap. of rain, subl. of snow, accr. rate of snow with cl. drop in-cl.
-                  ZLP,  ZIP,                                         & ! cloud water content, cloud ice water content
+                  ZDPG,  PRP, PSP,   ZMSNOWACL,                      & ! dp/g, evap. of rain, subl. of snow, accr. rate of snow with cl. drop in-cl.
+                  ZLPU,  ZIP,                                        & ! cloud water content, cloud ice water content
                   ZM6RP,  ZM6DRY,                                    & ! m7 aerosol: to replace rwet_m7, dry radius for soluble modes [cm]
                   REFFI,  REFFL,                                     & ! effective radii
                   ZCDNCACT, ZFRACN,                                  & ! number/fraction of activated particles per mode
-                  PTP, ZDUM3D, ZLFRAC_SO2,                           & ! temperature, prev. mixing ratio, zlfrac_so2 only needed in gas scavenging (0 for now)
+                  PTP, ZXTM1, ZLFRAC_SO2,                            & ! temperature, prev. mixing ratio, zlfrac_so2 only needed in gas scavenging (0 for now)
                   ZXTTE, ZXTP10, ZXTP1C,                             & ! tendencies/mixing ratios (in/out)
-                  PFPLSL, PFPLSN, ZFEVAPR, ZFSUBLS,                  & ! rain flux, snow flux, 
+                  PFPLCL, PFPLCN, ZFEVAPR_cov, ZFSUBLS_cov,          & ! rain flux, snow flux, 
                   PMFU, ZFUXT3D,                                     & ! conv flux, updraft mass flux (updated in wetdep)
                   ZAP,  ZDUM2D, ZRHO, ZDUMMY, ZWDEP_SCAV_IC, ZWDEP_SCAV_BC)  ! cloud frac., precip. frac., air dens., in/output*3
 
@@ -1224,16 +1266,16 @@ SELECT CASE (TRIM(AERO_SCHEME))
         ZDUM2D(KIDIA:KFDIA,1:KLEV) = 0._JPRB   ! dummy conv flux for strat. case
         ZDUM3D(KIDIA:KFDIA,1:KLEV,:) = 0._JPRB ! dummy updraft mass flux for strat. case
 
-        LSTRAT = .TRUE. !True for strat case
+        LSTRAT = .TRUE. !True for strat case, large scale
         CALL WETDEP_INTERFACE(KFDIA, KLON, KLEV, 1, ZKROW, LSTRAT, & ! ktop = 1 (top level index), lstrat = TRUE for strat. case
-                ZDPG,  ZMRATEPR, ZMRATEPS,   ZMSNOWACL,            & ! dp/g, evap. of rain, subl. of snow, accr. rate of snow with cl. drop in-cl.
+                ZDPG,  PRP, PSP,   ZMSNOWACL,                      & ! dp/g, evap. of rain, subl. of snow, accr. rate of snow with cl. drop in-cl.
                 ZLP,  ZIP,                                         & ! cloud water content, cloud ice water content
                 ZM6RP,  ZM6DRY,                                    & ! m7 aerosol: to replace rwet_m7, dry radius for soluble modes [cm]
                 REFFI,  REFFL,                                     & ! effective radii
                 ZCDNCACT, ZFRACN,                                  & ! number/fraction of activated particles per mode
                 PTP, ZXTM1, ZLFRAC_SO2,                            & ! temperature, prev. mixing ratio, zlfrac_so2 only needed in gas scavenging (0 for now)
                 ZXTTE, ZXTP10, ZXTP1C,                             & ! tendencies/mixing ratios (in/out)
-                PFPLSL, PFPLSN, ZFEVAPR, ZFSUBLS,                  & ! rain flux, snow flux, 
+                PFPLSL, PFPLSN, ZFEVAPR_str, ZFSUBLS_str,          & ! rain flux, snow flux, 
                 ZDUM2D, ZDUM3D,                                    & ! zeroes as these are not needed in strat. case
                 ZAP,  PCOVPTOT, ZRHO, ZDUMMY, ZWDEP_SCAV_IC, ZWDEP_SCAV_BC)  ! cloud frac., precip. frac., air dens., in/output*3
 
@@ -1387,7 +1429,7 @@ SELECT CASE (TRIM(AERO_SCHEME))
           ZDDEPFLUX(KIDIA:KFDIA,2)=ZDDEPFLUX_SO2(KIDIA:KFDIA)
         END IF
         
-        !--> modify tendency at surface according to changes in surface emissions           
+        !--> modify tendency at surface according to changes in surface emissions
         DO JT = 1,NTRAC
           DO JL = KIDIA,KFDIA
             ZXTTE(JL,KLEV,JT) = ZTENCIH(JL,KLEV,JT) + ((ZXTEMS(JL,JT)*RG)/(ZDP(JL,KLEV)))
@@ -1601,7 +1643,7 @@ CASE (1)
    DO JK = 1, KLEV
      DO JL = KIDIA,KFDIA
        DO IW=1,NASWBAND         
-         PAER_TAU(JL,JK,IW)=ZAER_TAU(JL,JK,IW,1)*(PGEOH(JL,JK-1) - PGEOH(JL,JK))
+         PAER_TAU(JL,JK,IW)=ZAER_TAU(JL,JK,IW,1)*(PGEOH(JL,JK-1) - PGEOH(JL,JK))/RG
          PAER_SSA(JL,JK,IW)=ZAER_SSA(JL,JK,IW)
          PAER_ASYM(JL,JK,IW)=ZAER_ASYM(JL,JK,IW)
          !PAOD(JL,IW)=ZAER_TAU(JL,JK,IW,1)*(PGEOH(JL,JK-1) - PGEOH(JL,JK))+PAOD(JL,IW)
@@ -1683,6 +1725,10 @@ DO JK = 1, KLEV
       PSSA(JL,IW)=PAER_SSA(JL,JK,IW)*PAER_TAU(JL,JK,IW)+PSSA(JL,IW)         
       PASY(JL,IW)=PAER_ASYM(JL,JK,IW)*PAER_TAU(JL,JK,IW)+PASY(JL,IW)         
     END DO
+
+    DO IW=1,16
+         PAOD_LW(JL,IW)=PAOD_LW(JL,IW)+PAER_TAU_LW(JL,JK,IW)
+    END DO
     !IF(PAOD(JL,IW)>0._JPRB) THEN
     !    PSSA(JL,:) =PSSA(JL,:)/PAOD(JL,IW)! AOD AVERAGE     
     !    PASY(JL,:) =PASY(JL,:)/PAOD(JL,IW)! AOD AVERAGE
@@ -1763,13 +1809,13 @@ ENDDO
 IF(.NOT.LIFSMIN  .AND. .NOT.LIFSTRAJ) THEN
   ! input for HAM-M7
   PGFL(KIDIA:KFDIA,1,YAEROUT(1)%MP)=PAOD(KIDIA:KFDIA,10) !PAER_TAU(KIDIA:KFDIA,1:KLEV,10) !533nm
-  DO JK=1,KLEV 
-    PGFL(KIDIA:KFDIA,2,YAEROUT(1)%MP)= PGFL(KIDIA:KFDIA,2,YAEROUT(1)%MP) + PAER_SSA(KIDIA:KFDIA,JK,10)   !PAER_TAU(KIDIA:KFDIA,1:KLEV,10) !533nm
-    PGFL(KIDIA:KFDIA,3,YAEROUT(1)%MP)= PGFL(KIDIA:KFDIA,3,YAEROUT(1)%MP) + PAER_ASYM(KIDIA:KFDIA,JK,10)  !PAER_TAU(KIDIA:KFDIA,1:KLEV,10) !533nm
-  END DO
+  PGFL(KIDIA:KFDIA,2,YAEROUT(1)%MP)=PSSA(KIDIA:KFDIA,10)   !PAER_TAU(KIDIA:KFDIA,1:KLEV,10) !533nm
+  PGFL(KIDIA:KFDIA,3,YAEROUT(1)%MP)=PASY(KIDIA:KFDIA,10)  !PAER_TAU(KIDIA:KFDIA,1:KLEV,10) !533nm
+
+  PGFL(KIDIA:KFDIA,10:26,YAEROUT(1)%MP)= PAOD_LW(KIDIA:KFDIA,1:16)
 
   ! RCHG: It seems that here 1:14 refers to 14 species. PLS: AOD of 14 short wavelengths stored in YAEROUT(12)%MP of first 14 tracers (juggling!!) 
-  PGFL(KIDIA:KFDIA,1:14,YAEROUT(12)%MP)=PAOD(KIDIA:KFDIA,1:14)
+  PGFL(KIDIA:KFDIA,1:14,YAEROUT(27)%MP)=PAOD(KIDIA:KFDIA,1:14)
 
   DO JN=1,NAEROCOMP !ntrac!NACTAERO
     PGFL(KIDIA:KFDIA,ind_oifs_ham%ind_mass_OIFS(JN),YAEROUT(2)%MP)=ZDDEPFLUX(KIDIA:KFDIA,ind_oifs_ham%IND_mass_HAM(JN))
@@ -1777,6 +1823,14 @@ IF(.NOT.LIFSMIN  .AND. .NOT.LIFSTRAJ) THEN
   DO JN=1,NCLASS
     PGFL(KIDIA:KFDIA,ind_oifs_ham%ind_class_OIFS(JN),YAEROUT(2)%MP)=ZDDEPFLUX(KIDIA:KFDIA,ind_oifs_ham%IND_class_HAM(JN))
   END DO
+
+  DO JN=1,NAEROCOMP !ntrac!NACTAERO
+    PGFL(KIDIA:KFDIA,ind_oifs_ham%ind_mass_OIFS(JN),YAEROUT(4)%MP)  = ZSEDIFLUXSURF(KIDIA:KFDIA,ind_oifs_ham%IND_mass_HAM(JN))
+  END DO
+  DO JN=1,NCLASS
+    PGFL(KIDIA:KFDIA,ind_oifs_ham%ind_class_OIFS(JN),YAEROUT(4)%MP)  = ZSEDIFLUXSURF(KIDIA:KFDIA,ind_oifs_ham%IND_class_HAM(JN))
+  END DO
+
   !do JN=1,NACTAERO   !ktrac
   ! if (NSTEP==10)then
   !    do JL=KIDIA,KFDIA
@@ -1786,60 +1840,100 @@ IF(.NOT.LIFSMIN  .AND. .NOT.LIFSTRAJ) THEN
   !end do
 
   DO JN=1,NACTAERO   !ktrac
-    PGFL(KIDIA:KFDIA,KAERO(JN),YAEROUT(3)%MP)  = WDEPOUT_2D   (KIDIA:KFDIA,KAERO(JN))
-    PGFL(KIDIA:KFDIA,KAERO(JN),YAEROUT(6)%MP)  = WDEPOUT_IC_2D(KIDIA:KFDIA,KAERO(JN))
+    PGFL(KIDIA:KFDIA,KAERO(JN),YAEROUT(3)%MP)  = WDEPOUT_2D(KIDIA:KFDIA,KAERO(JN))
+    PGFL(KIDIA:KFDIA,KAERO(JN),YAEROUT(17)%MP) = WDEPOUT_IC_2D(KIDIA:KFDIA,KAERO(JN))
     PGFL(KIDIA:KFDIA,KAERO(JN),YAEROUT(18)%MP) = WDEPOUT_BC_2D(KIDIA:KFDIA,KAERO(JN))
-    PGFL(KIDIA:KFDIA,KAERO(JN),YAEROUT(4)%MP)  = ZSEDIFLUXSURF(KIDIA:KFDIA,KAERO(JN))
-    ! PGFL(KIDIA:KFDIA,JN,YAEROUT(5)%MP)=PAERSRC(KIDIA:KFDIA,KAERO(JN))
+    PGFL(KIDIA:KFDIA,KAERO(JN),YAEROUT(5)%MP)  = PAERSRC(KIDIA:KFDIA,KAERO(JN))
   END DO
 
-  PGFL(KIDIA:KFDIA,1,YAEROUT(6)%MP)=PAERFLX(KIDIA:KFDIA,3,9)
-  PGFL(KIDIA:KFDIA,:,YAEROUT(7)%MP)=0.0_JPRB
-  ! 1=TOtal SO4 not in use
-  ! 2 Ammonium not in use
-  ! 3 Nitrate not in use
-  DO JK=1,KLEV
+  DO JN=1,NACTAERO   !ktrac
+    ZTMP=0.0_JPRB
+    DO JK=1,KLEV
+      ZTMP(KIDIA:KFDIA)=ZTMP(KIDIA:KFDIA)+PCEN(KIDIA:KFDIA,JK,KAERO(JN))
+    END DO
+    PGFL(KIDIA:KFDIA,KAERO(JN),YAEROUT(9)%MP)  = ZTMP(KIDIA:KFDIA)
+  END DO
+
+  DO JN=1,NACTAERO   !ktrac
+    ZTMP=0.0_JPRB
+    DO JK=1,KLEV
+      ZTMP(KIDIA:KFDIA)=ZTMP(KIDIA:KFDIA)+ZCEN(KIDIA:KFDIA,JK,KAERO(JN))
+    END DO
+    PGFL(KIDIA:KFDIA,KAERO(JN),YAEROUT(10)%MP)  = ZTMP(KIDIA:KFDIA)
+  END DO
+
+  DO JN=1,NACTAERO   !ktrac
+    ZTMP=0.0_JPRB
+    DO JK=1,KLEV
+      ZTMP(KIDIA:KFDIA)=ZTMP(KIDIA:KFDIA)+PTENC(KIDIA:KFDIA,JK,KAERO(JN))
+    END DO
+    PGFL(KIDIA:KFDIA,KAERO(JN),YAEROUT(11)%MP)  = ZTMP(KIDIA:KFDIA)
+  END DO
+
+  DO JN=1,NAEROCOMP    !ntrac!NACTAERO   
+    JO=ind_oifs_ham%ind_mass_OIFS(JN)  ! JO -> index context OIFS 
+    JH=ind_oifs_ham%IND_mass_HAM(JN)   ! JH -> index context HAM 
+    JY=YAEROUT(7)%MP
+    ZTMP=0.0_JPRB
+    DO JK=1,KLEV
+      ZTMP(KIDIA:KFDIA)= ZTMP(KIDIA:KFDIA) + (ZXTM1(KIDIA:KFDIA,JK,JH)+(ZXTTE(KIDIA:KFDIA,JK,JH)*TIME_STEP_LEN)) * ZDPG(KIDIA:KFDIA,JK)
+    END DO
+    PGFL(KIDIA:KFDIA,JO,JY) = ZTMP(KIDIA:KFDIA)
+  END DO
+
+  DO JN=1,NCLASS
+    JO=ind_oifs_ham%ind_class_OIFS(JN)  ! JO -> index context OIFS 
+    JH=ind_oifs_ham%IND_class_HAM(JN)   ! JH -> index context HAM 
+    JY=YAEROUT(7)%MP
+    ZTMP=0.0_JPRB
+    DO JK=1,KLEV
+      ZTMP(KIDIA:KFDIA) = ZTMP(KIDIA:KFDIA) + (ZXTM1(KIDIA:KFDIA,JK,JH)+(ZXTTE(KIDIA:KFDIA,JK,JH)*TIME_STEP_LEN)) * ZDPG(KIDIA:KFDIA,JK)
+    END DO
+    PGFL(KIDIA:KFDIA,JO,JY) = ZTMP(KIDIA:KFDIA)
+  END DO
+
     ! save load for each N/M as one level
     ! kg/kg -> kg/m2 N/kg-> N/m2
     DO JN=1,NAEROCOMP    !ntrac!NACTAERO   
       JO=ind_oifs_ham%ind_mass_OIFS(JN)  ! JO -> index context OIFS 
       JH=ind_oifs_ham%IND_mass_HAM(JN)   ! JH -> index context HAM 
-      JY=YAEROUT(7)%MP
-      PGFL(KIDIA:KFDIA,JO,JY) = PGFL(KIDIA:KFDIA, JO, JY) + (ZXTM1(KIDIA:KFDIA,JK,JH)+(ZXTTE(KIDIA:KFDIA,JK,JH)*TIME_STEP_LEN)) * ZDPG(KIDIA:KFDIA,JK)
+      JY=YAEROUT(8)%MP
+      ZTMP=0.0_JPRB
+      DO JK=1,KLEV
+        ZTMP(KIDIA:KFDIA) = ZTMP(KIDIA:KFDIA) + ZXTTE(KIDIA:KFDIA,JK,JH)
+      END DO
+      PGFL(KIDIA:KFDIA,JO,JY) = ZTMP(KIDIA:KFDIA)
     END DO
+
     DO JN=1,NCLASS
+      JO=ind_oifs_ham%ind_class_OIFS(JN)  ! JO -> index context OIFS 
+      JH=ind_oifs_ham%IND_class_HAM(JN)   ! JH -> index context HAM 
+      JY=YAEROUT(8)%MP
+      ZTMP=0.0_JPRB
+      DO JK=1,KLEV
+        ZTMP(KIDIA:KFDIA) = ZTMP(KIDIA:KFDIA) + ZXTTE(KIDIA:KFDIA,JK,JH)
+      END DO
+      PGFL(KIDIA:KFDIA,JO,JY) = ZTMP(KIDIA:KFDIA)
+    END DO
+
+    DO JN=1,NAEROCOMP    !ntrac!NACTAERO   
       JO=ind_oifs_ham%ind_mass_OIFS(JN)  ! JO -> index context OIFS 
       JH=ind_oifs_ham%IND_mass_HAM(JN)   ! JH -> index context HAM 
-      JY=YAEROUT(7)%MP
-      PGFL(KIDIA:KFDIA,JO,JY) = PGFL(KIDIA:KFDIA, JO, JY) + (ZXTM1(KIDIA:KFDIA,JK,JH)+(ZXTTE(KIDIA:KFDIA,JK,JH)*TIME_STEP_LEN)) * ZDPG(KIDIA:KFDIA,JK)
+      JY=YAEROUT(12)%MP
+      ZTMP=0.0_JPRB
+      ZTMP(KIDIA:KFDIA)= ZXTM1(KIDIA:KFDIA,KLEV,JH)+(ZXTTE(KIDIA:KFDIA,KLEV,JH)*TIME_STEP_LEN)!*ZDPG(KIDIA:KFDIA,KLEV)
+      PGFL(KIDIA:KFDIA,JO,JY) = ZTMP(KIDIA:KFDIA)
     END DO
-  END DO
 
-  IF (.NOT. LAERCHEM) THEN ! FIXME : THIS IS PARTLY OVERWRITTEN RIGHT AFTER
-    PGFL(KIDIA:KFDIA,1,YAEROUT(8)%MP)       = ZDDEPFLUX_SO2(KIDIA:KFDIA) ! aergn7 SO4 gas
-    PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(9)%MP)  = PGFL(KIDIA:KFDIA,1:KLEV,YAEROCLIM(1)%MP)
-    PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(10)%MP) = PGFL(KIDIA:KFDIA,1:KLEV,YAEROCLIM(2)%MP)
-    PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(11)%MP) = PGFL(KIDIA:KFDIA,1:KLEV,YAEROCLIM(3)%MP)
-  END IF
-  PGFL(KIDIA:KFDIA,1,YAEROUT(9)%MP) = PCCNL(KIDIA:KFDIA)
-  PGFL(KIDIA:KFDIA,2,YAEROUT(9)%MP) = PCCNO(KIDIA:KFDIA)
-  PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(10)%MP) = PFPLSL(KIDIA:KFDIA,1:KLEV)
-  PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(11)%MP) = PFPLSN(KIDIA:KFDIA,1:KLEV)
+    DO JN=1,NCLASS
+      JO=ind_oifs_ham%ind_class_OIFS(JN)  ! JO -> index context OIFS 
+      JH=ind_oifs_ham%IND_class_HAM(JN)   ! JH -> index context HAM 
+      JY=YAEROUT(12)%MP
+      ZTMP=0.0_JPRB
+      ZTMP(KIDIA:KFDIA) =  ZXTM1(KIDIA:KFDIA,KLEV,JH)+(ZXTTE(KIDIA:KFDIA,KLEV,JH)*TIME_STEP_LEN)!*PRHO(KIDIA:KFDIA,KLEV)
+      PGFL(KIDIA:KFDIA,JO,JY) = ZTMP(KIDIA:KFDIA)
+    END DO
 
-  PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(12)%MP) = PGFL(KIDIA:KFDIA,1:KLEV,YRE_LIQ%MP9_PH)
-  PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(13)%MP) = PGFL(KIDIA:KFDIA,1:KLEV,YRE_ICE%MP9_PH)
-  PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(14)%MP) = PGFL(KIDIA:KFDIA,1:KLEV,YCDNC%MP9_PH)
-  PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(15)%MP) = PGFL(KIDIA:KFDIA,1:KLEV,YICNC%MP9_PH)
-  PGFL(KIDIA:KFDIA,KLEV,YAEROUT(16)%MP)   = ZDUMMY(KIDIA:KFDIA,17)         ! SS CS wdepflux
-  PGFL(KIDIA:KFDIA,KLEV-1,YAEROUT(16)%MP) = ZDUMMY(KIDIA:KFDIA,7)          ! SO4 CS wdepflux
-  PGFL(KIDIA:KFDIA,KLEV-2,YAEROUT(16)%MP) = ZDUMMY(KIDIA:KFDIA,25)         ! NUM CS wdepflux
-
-  PGFL(KIDIA:KFDIA,KLEV,YAEROUT(17)%MP)   = ZDDEPFLUX(KIDIA:KFDIA,25)      ! drydep flux NUM CS ham
-  PGFL(KIDIA:KFDIA,KLEV-1,YAEROUT(17)%MP) = ZDDEPFLUX(KIDIA:KFDIA,17)      ! drydep flux SS CS ham
-  PGFL(KIDIA:KFDIA,KLEV-2,YAEROUT(17)%MP) = ZDDEPFLUX(KIDIA:KFDIA,7)       ! drydep flux SO4 CS ham
-  PGFL(KIDIA:KFDIA,KLEV,YAEROUT(18)%MP)   = ZVDEP(KIDIA:KFDIA,25)          ! ddepveloc NUM CS ham
-  PGFL(KIDIA:KFDIA,KLEV-1,YAEROUT(18)%MP) = ZVDEP(KIDIA:KFDIA,17)          ! ddepveloc SS CS ham
-  PGFL(KIDIA:KFDIA,KLEV-2,YAEROUT(18)%MP) = ZVDEP(KIDIA:KFDIA,7)           ! ddepveloc SO4 CS ham
   PGFL(KIDIA:KFDIA,KLEV,YAEROUT(19)%MP)   = ZXTTE(KIDIA:KFDIA,KLEV,3)      ! tendency SS CS ham after update surface
   PGFL(KIDIA:KFDIA,KLEV-1,YAEROUT(20)%MP) = ZTENCIH(KIDIA:KFDIA,KLEV,17)   ! tendency SS CS ham before update surface
   PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(21)%MP) = ZXTMD1(KIDIA:KFDIA,1:KLEV,17)  ! mix rat SS CS ham before update
