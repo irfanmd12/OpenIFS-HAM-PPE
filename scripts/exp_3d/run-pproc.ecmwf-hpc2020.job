@@ -65,20 +65,42 @@
 #
 #=================================================================================
 
+set -eu -o pipefail
+
+
+#--- customise here: -------------------------------------
+
+# this determines which OpenIFS installation is used
 PLATFORM_CFG="${HOME}/openifs-48r1/oifs-config.edit_me.sh"
+
+# add value here if only one specific startdate should be chosen,
+# otherwise all available dates will be run (default: empty)
+MY_INIDATE=""  # either leave empty (for all dates) or set to format YYYYMMDDHH
+
+# now customise EXP_LIST below ...
+
+#---------------------------------------------------------
+
+
 OIFS_BATCHLOG="*.log"
 EVAL_ROOT=$(pwd)
 EXP_LIST=".pproc_list"
 EXP_CFG="exp-config.h"
+OIFS_NAMELIST=""
 
-# add value here if a specific date should be chosen (will not use get_inidates function)
-MY_INIDATE=""
 
-# add one line for each exp id in the heredoc:
+#--- customise EXP_LIST: ---------------------------------
+
+# you must list at least one of the prepared experiments
+# default: only one experiment (ab2a) is selected, you can add more
+# add one line for each selected experiment id in the heredoc:
+
 rm -f ${EXP_LIST}
 cat > ${EXP_LIST} <<EOF
 ab2a
 EOF
+
+#--- no more customisation required below this line ------
 
 
 #--- Check if we are running interactively

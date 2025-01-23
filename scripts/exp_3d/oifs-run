@@ -155,6 +155,8 @@ EXP_CFG="exp-config.h"         # experiment configuration file name
 # Environment variables
 export PATH=$PATH:${OIFS_HOME}/build/bin
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${OIFS_HOME}/build/ifs_dp
+
+# This allows later to load the environment used during the build
 export BUILD_ENV=${OIFS_HOME}/build/env.sh
 
 export OMP_STACKSIZE="64M"
