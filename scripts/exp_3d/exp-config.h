@@ -14,15 +14,15 @@
 
 #--- required variables for this experiment:
 
-OIFS_EXPID="ab2a"       # your experiment ID
-OIFS_RES="255"          # spectral resolution
+OIFS_EXPID="<expid>"    # your experiment ID
+OIFS_RES="<res>"        # spectral resolution
 OIFS_GRIDTYPE="l"       # 'l'=linear reduced, 'o'=cubic octahedral
 OIFS_NPROC=8            # no of MPI tasks
 OIFS_NTHREAD=4          # no of OpenMP threads
-OIFS_PPROC=true         # enable postprocessing of model output
+OIFS_PPROC=false        # enable postprocessing of model output
 OUTPUT_ROOT=$(pwd)      # where output folder for pproc is created
 LFORCE=true             # overwrite option
-LAUNCH=""               # platform specific run command
+LAUNCH=""               # overwrite platform specific run command
 
 #--- optional variables that can be set for this experiment:
 #

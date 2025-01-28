@@ -156,6 +156,9 @@ EXP_CFG="exp-config.h"         # experiment configuration file name
 export PATH=$PATH:${OIFS_HOME}/build/bin
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${OIFS_HOME}/build/ifs_dp
 
+# This allows later to load the environment used during the build
+export BUILD_ENV=${OIFS_HOME}/build/env.sh
+
 export OMP_STACKSIZE="64M"
 export CRAYBLAS_AUTOTUNING_OFF=1
 export ATP_ENABLED=1
@@ -186,7 +189,7 @@ export GRIB_SAMPLES_PATH=${OIFS_HOME}/build/eccodes/../share/eccodes/ifs_samples
 # IFS INSTALLATION
 export IFS_EXECUTABLE=${OIFS_EXEC}
 export IFS_CYCLE=48R1
-export IFS_NAMELIST=${OIFS_HOME}/source/ifs-test/share/ifs_test/namelist
+#export IFS_NAMELIST=${OIFS_HOME}/source/ifs-test/share/ifs_test/namelist
 export IFS_NUNDEFLD=-99999
 export IFS_HAVE_OOPS=0
 export NUNDEFLD=-99999
@@ -203,6 +206,9 @@ fi
 
 # read experiment config file - takes precedence over defaults
 test -f "${EXP_CFG}"    &&  source ${EXP_CFG}
+
+# load build environment to ensure consistency
+test -f "${BUILD_ENV}"  &&  source ${BUILD_ENV}
 
 # parse command line input arguments - takes precedence over exp config file
 parse_commandline "$@"
@@ -391,50 +397,54 @@ if ${OIFS_PPROC}; then
 
    DT=$(date +%Y%m%d_%H%M%S)
    TARGET="${OUTPUT_ROOT}/output_${DT}"  # unique destination folder for model output
-   REMOVE=true     # if true this removes the raw model output from the exp directory
+   REMOVE=true      # if true this removes the raw model output from the exp directory
+   ONLY_MOVE=false  # if true only move the files without reorganisation using grib_copy
 
    test ! -d "${TARGET}"      &&  mkdir -v "${TARGET}"
 
    #  Move model run information logs to output directory
 
    test -f "${OIFS_NAMELIST}" &&  \cp "${OIFS_NAMELIST}" "${TARGET}"
+   test -f wam_namelist       &&  \cp wam_namelist "${TARGET}"
    test -f "${EXP_CFG}"       &&  \cp "${EXP_CFG}" "${TARGET}"
    test -f NODE.001_01        &&  \mv NODE.001_01 "${TARGET}"
    test -f ifs.stat           &&  \mv ifs.stat "${TARGET}"
    test -f meminfo.txt        &&  \mv meminfo.txt "${TARGET}"
    test -f drhook.*           &&  \mv drhook.* "${TARGET}"
 
-   #  If grib_copy is available, reorganise the output so each parameter 
-   #  is in a single file for all steps
-   #  If it isn't, then just move the files into the output directory
+   GRIB_COPY=${OIFS_HOME}/build/bin/grib_copy
 
    #  'find' is the fastest approach here, -print -quit ensures it stops after first match
    if [ -n "$(find . -maxdepth 1 -name ICM\*${OIFS_EXPID}+\* -print -quit)" ]; then
-      if command -v grib_copy > /dev/null 2>&1; then
-        MYPWD="$(pwd)"
-        for FTYPE in SH GG UA; do
-           echo -n "processing ICM${FTYPE}* files... "
-           if [ -n "$(find . -maxdepth 1 -name ICM${FTYPE}\*${OIFS_EXPID}+\* -print -quit)" ]; then
-             cat ICM${FTYPE}"${OIFS_EXPID}"+*  >  "${TARGET}/ICM${FTYPE}${OIFS_EXPID}.all"
-             cd "${TARGET}"
-             # Split combined file into step ascending order, 1 file per parameter name
-             grib_copy -B "dataType desc, step:l asc, number asc" ICM${FTYPE}${OIFS_EXPID}.all \
-                      ICM${FTYPE}${OIFS_EXPID}_\[shortName\]
-             if [ $? -eq 0 ]; then
-                \rm ICM${FTYPE}${OIFS_EXPID}.all || true
-             fi
-             # create symlink to the most recent output directory
-             cd ..
-             ln -sfn output_${DT} output
-             # return to experiment directory
-             cd "${MYPWD}"
-           fi
-           echo "done"
-       done
-       if ${REMOVE}; then \rm ICM*"${OIFS_EXPID}"+* || true; fi
-     else
-       \mv ICMGG"${OIFS_EXPID}"+* ICMUA"${OIFS_EXPID}"+* ICMSH"${OIFS_EXPID}"+* "${TARGET}" || true
-     fi
+      if ! ${ONLY_MOVE}; then
+         #  Use grib_copy to reorganise the output so each parameter is in a single file for all steps
+         MYPWD="$(pwd)"
+         for FTYPE in SH GG UA; do
+            echo -n "processing ICM${FTYPE}* files... "
+            if [ -n "$(find . -maxdepth 1 -name ICM${FTYPE}\*${OIFS_EXPID}+\* -print -quit)" ]; then
+               cat ICM${FTYPE}"${OIFS_EXPID}"+*  >  "${TARGET}/ICM${FTYPE}${OIFS_EXPID}.all"
+               cd "${TARGET}"
+               # Split combined file into step ascending order, 1 file per parameter name
+               ${GRIB_COPY} -B "dataType desc, step:l asc, number asc" ICM${FTYPE}${OIFS_EXPID}.all \
+                        ICM${FTYPE}${OIFS_EXPID}_\[shortName\]
+               if [ $? -eq 0 ]; then
+                  \rm ICM${FTYPE}${OIFS_EXPID}.all || true
+               fi
+               # create symlink to the most recent output directory
+               cd ..
+               ln -sfn output_${DT} output
+               # return to experiment directory
+               cd "${MYPWD}"
+            fi
+            echo "done"
+         done
+         if ${REMOVE}; then \rm ICM*"${OIFS_EXPID}"+* || true; fi
+      else
+         #  Only move the files into the output directory
+         \mv ICMGG"${OIFS_EXPID}"+* ICMUA"${OIFS_EXPID}"+* ICMSH"${OIFS_EXPID}"+* "${TARGET}" || true
+         # create symlink to the most recent output directory
+         ln -sfn output_${DT} output
+      fi
    fi
    echo -e "\nCompleted postprocessing.\n"
 
