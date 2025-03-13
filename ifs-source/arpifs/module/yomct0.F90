@@ -122,6 +122,7 @@ SAVE
 !            : should be set to 1 when using compiler subscript checking
 ! LREFOUT    : .T. compare to reference run
 ! LREFGEN    : .T. to generate reference file
+! CIFSDATADIR: Directory for IFS static data files (relative to the location of initial data files)
 
 !========== MODEL SWITCHES ====================================================
 ! Remark: this section containes some dynamical variables which cannot be
@@ -303,6 +304,7 @@ CHARACTER (LEN = 25) :: CEVENT
 CHARACTER (LEN = 25) :: CMETER
 LOGICAL :: LOPDIS
 CHARACTER (LEN = 16) ::  CNMEXP
+CHARACTER (LEN = 128) :: CIFSDATADIR
 LOGICAL :: LBACKG
 LOGICAL :: LSPBSBAL
 LOGICAL :: LMINIM

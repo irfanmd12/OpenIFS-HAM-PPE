@@ -47,6 +47,7 @@ USE YOEAEROP    ,ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC, ALF_NI, ALF_AM, 
      &  ASY_SU, ASY_OM, ASY_DD, ASY_SS, ASY_BC, ASY_NI, ASY_AM, ASY_SOA, &
      &  OMG_SU, OMG_OM, OMG_DD, OMG_SS, OMG_BC, OMG_NI, OMG_AM, OMG_SOA, &
      & RALI_BC, RALI_DD, RALI_OM, RALI_SU, RALI_SS, RALI_NI, RALI_AM, RALI_SOA
+USE YOMCT0      ,ONLY : CIFSDATADIR
 
 
 IMPLICIT NONE
@@ -126,9 +127,6 @@ CONTAINS
     INTEGER(KIND=JPIM) :: IVERBOSESETUP
     INTEGER(KIND=JPIM) :: ISTAT
 
-    ! Data directory name
-    CHARACTER(LEN=256) :: CL_DATA_DIR
-
     ! Arrays to avoid temporaries
     REAL(KIND=JPRB)    :: ZWAVBOUND(15)
     INTEGER(KIND=JPIM) :: IBAND(16)
@@ -172,14 +170,8 @@ CONTAINS
     ! and warnings
     RAD_CONFIG%IVERBOSE = 1
 
-    ! Read data directory name from the DATA environment variable
-    CALL GET_ENVIRONMENT_VARIABLE("DATA", CL_DATA_DIR)
-    IF (CL_DATA_DIR /= " ") THEN
-      RAD_CONFIG%DIRECTORY_NAME = TRIM(CL_DATA_DIR) // "/ifsdata"
-    ELSE
-      ! If DATA not present, use the current directory
-      RAD_CONFIG%DIRECTORY_NAME = "."
-    ENDIF
+    ! Use CIFSDATADIR as data directory name
+    RAD_CONFIG%DIRECTORY_NAME = TRIM(CIFSDATADIR)
 
     ! Do we do Hogan and Bozzo (2015) approximate longwave updates?
     RAD_CONFIG%DO_LW_DERIVATIVES = YDERAD%LAPPROXLWUPDATE
