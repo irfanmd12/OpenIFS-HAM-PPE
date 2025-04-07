@@ -87,7 +87,7 @@ MODULE mo_ham_m7ctl
                                     ! nwater = 0 Jacobson et al., JGR 1996
                                     !        = 1 Kappa-Koehler theory based approach (Petters and Kreidenweis, ACP 2007)
   
-  INTEGER :: nsnucl     = 0!eehol: nucleation off for M7 originally: 2         ! Choice of the H2SO4/H2O nucleation scheme:
+  INTEGER :: nsnucl     = 1!eehol: nucleation off for M7 originally: 2         ! Choice of the H2SO4/H2O nucleation scheme:
                                     ! 
                                     ! nsnucl = 0 off
                                     !        = 1 Vehkamaeki et al., JGR 2002
