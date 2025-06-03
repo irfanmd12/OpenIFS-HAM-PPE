@@ -93,7 +93,7 @@ MODULE mo_ham_m7ctl
                                     !        = 1 Vehkamaeki et al., JGR 2002
                                     !        = 2 Kazil and Lovejoy, ACP 2007
   
-  INTEGER :: nonucl     = 0!eehol: organic nucleation off for M7 originally 1         ! Choice of the organic nucleation scheme:
+  INTEGER :: nonucl     = 1!eehol: organic nucleation off for M7 originally 1         ! Choice of the organic nucleation scheme:
                                     ! 
                                     ! nonucl = 0 off
                                     !        = 1 Activation nucleation, Kulmala et al., ACP 2006
