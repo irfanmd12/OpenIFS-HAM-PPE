@@ -147,7 +147,7 @@ USE YOMGHGTIMESERIES  , ONLY : YGHGTIMESERIES ! GHG multi-annual timeseries
 USE YOMSOLARIRRADIANCE, ONLY :YSOLARIRRADIANCE ! Total solar irradiance multi-annual timeseries
 USE YOERADGHG         , ONLY : YRADGHG  ! Climatology interpolated to current model time
 USE RADIATION_SETUP   , ONLY : SETUP_RADIATION_SCHEME
-
+USE ND_PARAM          , ONLY : ND_PARAM_SETUP
 !-------------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -514,8 +514,9 @@ IDUM=0
 !                   --------------------------
 
 ! Cloud activation scheme
-NCLOUDACT= 0   ! 0:  effective radius from IFS code
-               ! >0: use Abdul-Razzak & Ghan activation scheme from HAMM7
+NCLOUDACT= 0   ! 0:  effective radius from IFS code and default activation
+               ! 1: use Morales & Nenes activation scheme from HAMM7
+               ! 2: use Abdul-Razzak & Ghan activation scheme from HAMM7
 
 ! Computation of M7 aerosols optical properties
 NAEROOPT = 2 ! 2: HAM optics (faster and calculated for LW too)
@@ -2126,6 +2127,8 @@ IF (NACTAERO > 0) THEN
      YDAERM7%M7SSA(:,:,:,:)   = 0.0_JPRB
      YDAERM7%M7ASYM(:,:,:,:)  = 0.0_JPRB
      YDAERM7%M7AODLW(:,:,:,:) = 0.0_JPRB
+
+     IF (NCLOUDACT == 1) CALL ND_PARAM_SETUP
  ENDIF
 ENDIF
 ! -      6.1.  PARAMETERS FOR THE STANDARD TEGEN AEROSOL CLIMATOLOGY
