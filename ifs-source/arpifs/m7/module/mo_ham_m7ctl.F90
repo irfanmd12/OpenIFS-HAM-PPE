@@ -256,7 +256,7 @@ MODULE mo_ham_m7ctl
   !--- 9) Assumed parameters: ------------------------------------------------------
 
 !++mgs: renamed! was cLayerThickness
-  REAL(dp), PARAMETER :: so4_coating_threshold = 1.0_dp   ! Assumed required layer thickness of
+  REAL(dp) :: so4_coating_threshold = 1.0_dp   ! Assumed required layer thickness of ! casve: PPE_ remove "PARAMETER"
                                                     ! sulfate to transfer an insoluble 
                                                     ! particle to a soluble mode. It is 
                                                     ! given in units of layers of 

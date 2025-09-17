@@ -56,6 +56,9 @@ USE TM5M7_EMIS_DATA, ONLY : MODAL_EMISSIONS, radius_ssa, radius_ssc
 USE MO_HAM_M7_EMI_SEASALT, ONLY: seasalt_emissions_gong_SST
 USE MO_HAM,          ONLY: nseasalt
 USE YOEAERSRC, ONLY : TEAERSRC
+
+USE PPE_VARS,     ONLY: scale_emi_ssa !eehol: add PPE weights
+
 IMPLICIT NONE
 
 !-----------------------------------------------------------------------
@@ -382,6 +385,11 @@ IF (NSEASALT==0) THEN
     CALL ABOR1('ABORT: IN TM5_SRC_SS, NSEASALT is NOT 0 or 8!')
 
   END IF
+  !eehol: add PPE weights
+  emis_mass(mode_acs)%d3(KIDIA:KFDIA,KLEV,4)  =scale_emi_ssa*emis_mass(mode_acs)%d3(KIDIA:KFDIA,KLEV,4)  
+  emis_mass(mode_cos)%d3(KIDIA:KFDIA,KLEV,4)  =scale_emi_ssa*emis_mass(mode_cos)%d3(KIDIA:KFDIA,KLEV,4)  
+  emis_number(mode_acs)%d3(KIDIA:KFDIA,KLEV,4)=scale_emi_ssa*emis_number(mode_acs)%d3(KIDIA:KFDIA,KLEV,4)
+  emis_number(mode_cos)%d3(KIDIA:KFDIA,KLEV,4)=scale_emi_ssa*emis_number(mode_cos)%d3(KIDIA:KFDIA,KLEV,4)
 
   ! RCHG -> In AER scheme there is a flag named LVDFTRAC that might be related with not vertical diffusion. In that case,
   !        the tendencies seems to be re-scaled in vertical layers "manually". The flux themselves are not changed.

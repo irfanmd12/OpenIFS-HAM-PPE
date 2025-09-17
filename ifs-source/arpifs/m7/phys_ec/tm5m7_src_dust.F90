@@ -161,6 +161,7 @@ REAL(KIND=JPRB), PARAMETER    :: mmr_ai=0.37E-4  ! cm
 REAL(KIND=JPRB), PARAMETER    :: mmr_ci=1.75E-4
 
 !----------------------------------------------------------------
+USE PPE_VARS, ONLY: scale_emi_du !eehol: add PPE weight
 
 !-----------------------------------------------------------------------
 !*     0.1   ARGUMENTS
@@ -1754,6 +1755,11 @@ END IF DUSTOPT
 !!$    ENDIF
 !!$  ENDDO
 
+!eehol: add PPE weights
+emis_number(mode_aci)%d3(KIDIA:KFDIA,KLEV,1) = scale_emi_du*emis_number(mode_aci)%d3(KIDIA:KFDIA,KLEV,1)
+emis_mass(mode_aci)%d3(KIDIA:KFDIA,KLEV,1)   = scale_emi_du*emis_mass(mode_aci)%d3(KIDIA:KFDIA,KLEV,1)
+emis_number(mode_coi)%d3(KIDIA:KFDIA,KLEV,1) = scale_emi_du*emis_number(mode_coi)%d3(KIDIA:KFDIA,KLEV,1)
+emis_mass(mode_coi)%d3(KIDIA:KFDIA,KLEV,1)   = scale_emi_du*emis_mass(mode_coi)%d3(KIDIA:KFDIA,KLEV,1)
 
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('TM5M7_SRC_DUST',1,ZHOOK_HANDLE)

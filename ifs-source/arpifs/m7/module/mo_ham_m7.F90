@@ -2171,6 +2171,7 @@ SUBROUTINE m7_nuck(kproma,  kbdim,  klev,   krow,          &
   USE mo_ham,          ONLY: naerocomp, mw_so4
   USE mo_ham_m7_nucl,  ONLY: nucl_vehkamaeki, nucl_kazil_lovejoy, &
        nucl_activation, nucl_kinetic
+  USE PPE_vars,        ONLY: scale_nuc_ft !eehol: add PPE weights
 #ifdef HAMMOZ
   USE mo_time_control, ONLY: delta_time
   USE mo_ham_streams,  ONLY: d_nuc_so4
@@ -2278,6 +2279,11 @@ SUBROUTINE m7_nuck(kproma,  kbdim,  klev,   krow,          &
     zonrate(1:kproma,:) = 0.0_dp
   END If
 #endif  
+
+  !eehol: add PPE weights
+  zsns(1:kproma,:)=zsns(1:kproma,:)*scale_nuc_ft
+  zsnrate(1:kproma,:)=zsnrate(1:kproma,:)*scale_nuc_ft
+
   DO jk = 1, klev
     DO jl = 1, kproma
       

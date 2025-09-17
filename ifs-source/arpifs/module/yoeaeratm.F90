@@ -50,6 +50,33 @@ REAL(KIND=JPRB) :: RGRATE
 
 REAL(KIND=JPRB) :: REPSCAER
 
+!-->eehol: add PPE weights
+REAL(KIND=JPRB) :: scale_nuc_ft
+REAL(KIND=JPRB) :: scale_emi_cmr_ff
+REAL(KIND=JPRB) :: scale_emi_cmr_bb
+REAL(KIND=JPRB) :: scale_emi_cmr_bf
+REAL(KIND=JPRB) :: scale_emi_ff    
+REAL(KIND=JPRB) :: scale_emi_bb    
+REAL(KIND=JPRB) :: scale_emi_bf    
+REAL(KIND=JPRB) :: scale_emi_dms   
+REAL(KIND=JPRB) :: scale_emi_ssa   
+REAL(KIND=JPRB) :: scale_emi_so2   
+REAL(KIND=JPRB) :: scale_emi_du    
+REAL(KIND=JPRB) :: scale_drydep_ait
+REAL(KIND=JPRB) :: scale_drydep_acc
+REAL(KIND=JPRB) :: scale_drydep_coa
+REAL(KIND=JPRB) :: scale_wetdep_ic
+REAL(KIND=JPRB) :: scale_wetdep_bc
+REAL(KIND=JPRB) :: bc_rad_ni
+REAL(KIND=JPRB) :: du_rad_ni
+REAL(KIND=JPRB) :: scale_so4_coating
+REAL(KIND=JPRB) :: scale_kappa_ss   
+REAL(KIND=JPRB) :: scale_kappa_so4  
+REAL(KIND=JPRB) :: pH_pert          
+REAL(KIND=JPRB) :: scale_so2_reactions 
+REAL(KIND=JPRB) :: scale_vertical_velocity 
+!<--eehol
+
 LOGICAL :: LAERCLIMG, LAERCLIMZ, LAERCLIST, LAERDRYDP, LAERHYGRO, LAERLISI 
 LOGICAL :: LAERNGAT , LAERSCAV, LAERSEDIM, LAERSURF , LAERELVS , LAER6SDIA,LAERSEDIMSS
 LOGICAL :: LAERGTOP , LAERRAD  , LAERCCN  , LAEROPT(9),LAERINIT , LAERVOL
@@ -166,6 +193,30 @@ WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'NMAXTAER = ', NMAXTAER
 WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'NTAER = ', SELF%NTAER
 WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'NTYPAER SUM = ', SUM(SELF%NTYPAER)
 WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'RGRATE = ', SELF%RGRATE
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'scale_nuc_ft = ', SELF%scale_nuc_ft
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'scale_emi_cmr_ff = ', SELF%scale_emi_cmr_ff
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'scale_emi_cmr_bb = ', SELF%scale_emi_cmr_bb
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'scale_emi_cmr_bf = ', SELF%scale_emi_cmr_bf
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'scale_emi_ff     = ', SELF%scale_emi_ff    
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'scale_emi_bb     = ', SELF%scale_emi_bb    
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'scale_emi_bf     = ', SELF%scale_emi_bf    
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'scale_emi_dms    = ', SELF%scale_emi_dms   
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'scale_emi_ssa    = ', SELF%scale_emi_ssa   
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'scale_emi_so2    = ', SELF%scale_emi_so2   
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'scale_emi_du     = ', SELF%scale_emi_du    
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'scale_drydep_ait = ', SELF%scale_drydep_ait
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'scale_drydep_acc = ', SELF%scale_drydep_acc
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'scale_drydep_coa = ', SELF%scale_drydep_coa
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'scale_wetdep_ic = ', SELF%scale_wetdep_ic
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'scale_wetdep_bc = ', SELF%scale_wetdep_bc
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'bc_rad_ni = ', SELF%bc_rad_ni
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'du_rad_ni = ', SELF%du_rad_ni
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'scale_so4_coating = ', SELF%scale_so4_coating
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'scale_kappa_ss    = ', SELF%scale_kappa_ss   
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'scale_kappa_so4   = ', SELF%scale_kappa_so4  
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'pH_pert           = ', SELF%pH_pert          
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'scale_so2_reactions  = ', SELF%scale_so2_reactions 
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'scale_vertical_velocity  = ', SELF%scale_vertical_velocity 
 WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'REPSCAER = ', SELF%REPSCAER
 WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'LAERCLIMG = ', SELF%LAERCLIMG
 WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'LAERCLIMZ = ', SELF%LAERCLIMZ

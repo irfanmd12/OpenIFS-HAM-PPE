@@ -171,6 +171,7 @@ USE YOMLUN,       ONLY: NULOUT
 ! HAM-M7
 USE MO_HAM,                  ONLY: nclass, naerocomp, sizeclass, nccndiag, subm_ngasspec
 USE OIFS_TO_HAM,             ONLY: ind_oifs_ham
+USE PPE_VARS,                ONLY: scale_vertical_velocity !eehol: add PPE scale for vvel
 USE MO_HAM_SUBM,             ONLY: HAM_SUBM_INTERFACE                   ! replaced HAM-M7 call with submodel interface
 USE MO_ACTIV,                ONLY: activ_updraft,nw, idt_cdnc, idt_icnc ! HAM-M7 activation updraft calculation, effective radii
 USE MO_HAM_ACTIV,            ONLY: ham_activ_abdulrazzak_ghan, ham_activ_koehler_ab ! HAM-M7 activation
@@ -459,7 +460,10 @@ REAL(KIND=JPRB) :: LAMBDA_DIAG(YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG)
 
 REAL(KIND=JPRB) :: ZAOD_DIAG(KLON,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG), ZSSA_DIAG(KLON,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG)
 REAL(KIND=JPRB) :: ZABS_DIAG(KLON,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG), ZASY_DIAG(KLON,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG)
-!-----------------------------------------------------------------------
+
+REAL(KIND=JPRB) :: ZCDNC_temp(KLON,KLEV) !casve: CDNC output fix
+REAL(KIND=JPRB) :: ZICNC_temp(KLON,KLEV)
+!------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "surf_inq.h"
@@ -597,6 +601,8 @@ ZTAERO(KIDIA:KFDIA,:,:)    = 0._JPRB
 ZCDNCACT(KIDIA:KFDIA,:) = 0._JPRB     !number of activated particles [m-3]
 ZCEN(KIDIA:KFDIA,:,:)   = 0._JPRB
 
+ZCDNC_temp		= 0._JPRB     !casve: CDCN output fix
+ZICNC_temp		= 0._JPRB     !casve: output fix
 ZFRACN(KIDIA:KFDIA,:,:) = 0._JPRB !fraction of activated particles per mode
 
 ZRG=1/RG
@@ -963,6 +969,7 @@ ENDDO
        !ELSE
        !   ZSIGMA_W(KIDIA:KFDIA,1:KLEV)= MAX(0.1_JPRB, (ZTUNPAR*((ZTKEM1(KIDIA:KFDIA,1:KLEV))**0.5_JPRB))) ! m/s
        !END IF
+       ZSIGMA_W(KIDIA:KFDIA,1:KLEV) = scale_vertical_velocity * ZSIGMA_W(KIDIA:KFDIA,1:KLEV) !eehol: add PPE weight to sigma_w (default is 1)
 
        ! Update mixing ratios with tendencies
        DO JT =1,NTRAC 
@@ -1245,7 +1252,7 @@ ENDDO
         LSTRAT = .FALSE. !False for convective case
         IF (.NOT. LSTRAT) THEN
           CALL XT_CONV_MASSFIX(KFDIA, KLON, KLEV, KLEV+1, NTRAC, ZKROW, PRSF1, PRS1, ZXTTE, .TRUE., ZDUMMY) ! call convective mass conserving (init zxtte_old)
-                
+
           ZMFU(KIDIA:KFDIA,1:KLEV) = MIN(PMFU(KIDIA:KFDIA,1:KLEV),ZDPG(KIDIA:KFDIA,1:KLEV)/TIME_STEP_LEN)!constraing Conv. mass flux up
 
           CALL WETDEP_INTERFACE(KFDIA, KLON, KLEV, KTOP, ZKROW, LSTRAT, & ! ktop = cloud top level index, lstrat = FALSE for conv. case
@@ -2093,7 +2100,6 @@ IF(.NOT.LIFSMIN  .AND. .NOT.LIFSTRAJ) THEN
   !  DO JK=1,KLEV
   !    PGFL(KIDIA:KFDIA,JK,JY)=  ZXTM1(KIDIA:KFDIA,JK,JH)+(ZXTTE(KIDIA:KFDIA,JK,JH)*TIME_STEP_LEN)
   !  END DO
-   
 !Commented because of overlap      DO JGAS=1,SUBM_NGASSPEC
 !Commented because of overlap    !!! BUG: JL? JK? !!!    PGFL(KIDIA:KFDIA,JGAS,YAEROUT(28+JGAS)%MP)=ZCEN(JL,JK,KCHEM(ind_oifs_ham%ind_gas_OIFS(JGAS)))
 !Commented because of overlap        PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(29+JGAS)%MP)= PTENC(KIDIA:KFDIA,1:KLEV,KCHEM(ind_oifs_ham%ind_gas_OIFS(JGAS)))
@@ -2113,7 +2119,6 @@ IF(.NOT.LIFSMIN  .AND. .NOT.LIFSTRAJ) THEN
   !END IF
 
 ENDIF
-
 !------------------------------------------------------------------------------
 !*         9.       RELEASE LOCAL MEMORY
 !                   --------------------

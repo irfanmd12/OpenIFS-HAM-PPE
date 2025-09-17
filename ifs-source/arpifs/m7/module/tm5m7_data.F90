@@ -411,11 +411,11 @@ END TYPE MODAL_DATA
   REAL(KIND=JPRB), PARAMETER         :: msa_density = 1.48 * 1.e3
 
   ! Kappa values
-  REAL(KIND=JPRB), PARAMETER         :: Kap_su = 0.6
+  REAL(KIND=JPRB), PUBLIC         :: Kap_su = 0.6   ! casve: PPE make public
   REAL(KIND=JPRB), PARAMETER         :: Kap_pom = 0.1
   REAL(KIND=JPRB), PARAMETER         :: Kap_soa = 0.1
   REAL(KIND=JPRB), PARAMETER         :: Kap_bc = 0.
-  REAL(KIND=JPRB), PARAMETER         :: Kap_ss = 1.0
+  REAL(KIND=JPRB), PUBLIC         :: Kap_ss = 1.0   ! casve: PPE make public
   REAL(KIND=JPRB), PARAMETER         :: Kap_du = 0.
   REAL(KIND=JPRB), PARAMETER         :: Kap_na2so4 = 0.95
   REAL(KIND=JPRB), PARAMETER         :: Kap_msa = 0.6

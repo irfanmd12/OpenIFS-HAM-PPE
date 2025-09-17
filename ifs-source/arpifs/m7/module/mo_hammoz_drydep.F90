@@ -284,7 +284,7 @@ MODULE mo_hammoz_drydep
   USE mo_exception,        ONLY: finish
   USE mo_time_control,     ONLY: time_step_len
   USE mo_physical_constants, ONLY: grav
-  USE mo_tracdef,          ONLY: trlist, ntrac
+  USE mo_tracdef,          ONLY: trlist, ntrac, AEROSOLNUMBER, AEROSOLMASS ! casve: PPE_variables
   USE mo_submodel,         ONLY: lham
 #ifdef HAMMOZ
   USE mo_time_control,     ONLY: delta_time
@@ -295,6 +295,7 @@ MODULE mo_hammoz_drydep
 #else
   USE mo_ham_drydep,       ONLY: ham_vdaer
 #endif
+  USE PPE_VARS,            ONLY: scale_drydep_ait,scale_drydep_acc,scale_drydep_coa !eehol: add PPE weights
 !! USE mo_moz_diag,          ONLY: moz_drydep_diag   ### to be written
 
   IMPLICIT NONE
@@ -369,6 +370,8 @@ MODULE mo_hammoz_drydep
   !--- Local variables
 
   INTEGER :: jl, jt, ierr
+
+  INTEGER :: imode !eehol: add for PPEs
 
   REAL(dp), PARAMETER  :: zephum=5.e-2_dp
 
@@ -497,6 +500,21 @@ MODULE mo_hammoz_drydep
       zvd(jl,jt) = MIN(zvd(jl,jt) , 2._dp*(zdz/time_step_len))
     END DO
 
+    !eehol: add PPE weights
+    IF (trlist%ti(jt)%nphase == AEROSOLMASS .OR. trlist%ti(jt)%nphase == AEROSOLNUMBER) THEN
+       imode=trlist%ti(jt)%mode
+       SELECT CASE (imode)
+       CASE(2)
+       CASE(5)
+          zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_ait
+       CASE(3)
+       CASE(6)
+          zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_acc
+       CASE(4)
+       CASE(7)
+          zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_coa
+       END SELECT
+    ENDIF
 #ifdef HAMMOZ
     CALL get_diag_pointer(vddep, fld2d, jt, ierr=ierr)
 

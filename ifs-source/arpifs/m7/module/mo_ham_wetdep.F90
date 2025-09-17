@@ -149,6 +149,7 @@ MODULE mo_ham_wetdep
   USE mo_ham_m7ctl,     ONLY: cmedr2mmedr
   USE mo_ham,           ONLY: nham_subm, HAM_M7
 
+  USE PPE_VARS,         ONLY: scale_wetdep_bc !eehol: add PPE weight
   !--- arguments
   INTEGER, INTENT(in) :: kproma         ! geographic block number of locations
   INTEGER, INTENT(in) :: kbdim          ! geographic block maximum number of locations
@@ -491,6 +492,11 @@ MODULE mo_ham_wetdep
      zdxtcols(1:kproma,:) = MERGE(ztmp1(1:kproma,:), 0._dp, ll1(1:kproma,:))
      !<<SF #458 (replacing where statements)
 
+     !eehol: add PPE weights
+     zdxtcol(1:kproma,:) = zdxtcol(1:kproma,:) * scale_wetdep_bc
+     zdxtcolr(1:kproma,:) = zdxtcolr(1:kproma,:) * scale_wetdep_bc
+     zdxtcols(1:kproma,:) = zdxtcols(1:kproma,:) * scale_wetdep_bc
+
      DO jk=ktop,klev
 
         pdepintbc(1:kproma)  = pdepintbc(1:kproma)  + zdxtcol(1:kproma,jk)
@@ -545,6 +551,8 @@ MODULE mo_ham_wetdep
                      pdxt_nuc, pdxt_imp, pdxt, pxt)                   !out
 
   ! In-cloud scavenging master routine
+
+    USE PPE_VARS,         ONLY: scale_wetdep_ic !casve: add PPE weight
 
     INTEGER, INTENT(in)   :: kproma, kbdim, klev, krow, ktop, kt
     INTEGER, INTENT(in)   :: kmod                         ! current tracer mode
@@ -606,6 +614,11 @@ MODULE mo_ham_wetdep
     ztmp1(1:kproma,:) = pxt(1:kproma,:)*zxtfrac(1:kproma,:)*peff(1:kproma,:)
     pdxt(1:kproma,:)  = MERGE(ztmp1(1:kproma,:), 0._dp, ll1(1:kproma,:))
     !<<SF #458 (replacing where statements)
+    
+    ! casve: Add PPE scales for wetdep_ic 
+    pdxt(1:kproma,:) = pdxt(1:kproma,:) * scale_wetdep_ic
+    pdxt_imp(1:kproma,:) = pdxt_imp(1:kproma,:) * scale_wetdep_ic
+    pdxt_nuc(1:kproma,:) = pdxt_nuc(1:kproma,:) * scale_wetdep_ic
 
     pxt(1:kproma,:) = pxt(1:kproma,:) - pdxt(1:kproma,:)
 

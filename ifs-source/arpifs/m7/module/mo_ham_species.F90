@@ -136,6 +136,7 @@ MODULE mo_ham_species
 !gf
   USE mo_ham,             ONLY: mw_so2, mw_so4, mw_dms
 !gf
+  USE PPE_VARS,           ONLY: scale_kappa_ss, scale_kappa_so4 !casve: add PPE scales
 
   IMPLICIT NONE
 
@@ -304,7 +305,7 @@ MODULE mo_ham_species
                       lelectrolyte = .TRUE.,             &
                       nion         = 2,                  &
                       osm          = 1._dp,              &
-                      kappa        = 0.60_dp,            &
+                      kappa        = scale_kappa_so4*0.60_dp,            &
                       lburden      = .TRUE.,             &
                       idx          = id_so4              )
 !<<DT
@@ -390,7 +391,7 @@ MODULE mo_ham_species
                       lelectrolyte = .TRUE.,              &
                       nion         = 2,                   &
                       osm          = 1._dp,               & 
-                      kappa        = 1._dp,               &    !>>dod<<
+                      kappa        = scale_kappa_ss*1._dp,               &    !>>dod<<
                       ldrydep      = .TRUE.,              &
                       lwetdep      = .TRUE.,              &   
                       idx          = id_ss                   )
