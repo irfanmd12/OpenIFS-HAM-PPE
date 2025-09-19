@@ -2119,6 +2119,7 @@ IF(.NOT.LIFSMIN  .AND. .NOT.LIFSTRAJ) THEN
   !END IF
 
 ENDIF
+
 !------------------------------------------------------------------------------
 !*         9.       RELEASE LOCAL MEMORY
 !                   --------------------
