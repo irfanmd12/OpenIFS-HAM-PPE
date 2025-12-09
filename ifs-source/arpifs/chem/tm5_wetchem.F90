@@ -224,9 +224,9 @@ DO JL=KIDIA,KFDIA
       !*** here we explicitly solve the dv: 
       !    y'=P-Q*y-R*y*y (P and Q are 0=>b3=0.)
       !
-      ZSO2X_DP=PY(JL,ISO2)
+      ZSO2X_DP=PY(JL,ISO2) 
       IF ( ZSO2X_DP > 1E-22_JPRD ) THEN
-        ZB1_DP=MAX(1E-22_JPRD,ZRW(JL,KSO2HP))
+        ZB1_DP=MAX(1E-22_JPRD,ZRW(JL,KSO2HP))           ! <--- casve_2: apply scale_so2_reaction here 
         ZB2_DP=ZB1_DP*(PY0(JL,IH2O2)-ZSO2X_DP)
         ZDISC_DP=MIN(1._JPRB,SQRT(ZB2_DP*ZB2_DP))        ! disc is b2 for b3=0.0
         ZX1_DP=(ZB2_DP-ZDISC_DP)/(-2._JPRB*ZB1_DP)          ! in this case ZX1 =0.

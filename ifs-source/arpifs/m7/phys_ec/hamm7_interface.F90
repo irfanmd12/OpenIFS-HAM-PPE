@@ -451,7 +451,7 @@ LOGICAL         :: LBLHFOUND(KLON) ! logical if boundary layer height is found
 REAL(KIND=JPRB) :: ZRG             ! 1/RG
 
 !!! parameters needed for diagnostic aerosol optical properties
-LOGICAL, PARAMETER :: LSAFETY=.FALSE. ! If true, impose limits on computed optical properties
+LOGICAL, PARAMETER :: LSAFETY=.TRUE. ! If true, impose limits on computed optical properties
 LOGICAL         :: LDIAG_AEROPT ! logical for aerosol optics
 REAL(KIND=JPRB) :: ZAER_TAU_DIAG(KLON,KLEV,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG)
 REAL(KIND=JPRB) :: ZAER_SSA_DIAG(KLON,KLEV,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG)
@@ -975,6 +975,8 @@ ENDDO
        DO JT =1,NTRAC 
          ZXTP1(KIDIA:KFDIA,1:KLEV,JT) = ZXTM1(KIDIA:KFDIA,1:KLEV,JT) + ZXTTE(KIDIA:KFDIA,1:KLEV,JT) * TIME_STEP_LEN 
        END DO
+
+       ZSIGMA_W(KIDIA:KFDIA,1:KLEV) = scale_vertical_velocity * ZSIGMA_W(KIDIA:KFDIA,1:KLEV) !eehol: add PPE weight to sigma_w (default is 1)
 
        CALL AER_ACTIV(KIDIA,   KFDIA,  KTDIA,   KLON,    KLEV,   KSTGLO, &
                     &  PRS1,    PRSF1,    PTP,      ZQP,      ZQSAT,  &
@@ -1731,8 +1733,8 @@ CASE (1)
      DO JL = KIDIA,KFDIA
        DO IW=1,NASWBAND
          PAER_TAU(JL,JK,IW) = MAX(REPSCAER,      PAER_TAU(JL,JK,IW) )
-         PAER_SSA(JL,JK,IW) = MIN(MAX(0._JPRB,   PAER_SSA(JL,JK,IW) ), 1._JPRB)
-         PAER_ASYM(JL,JK,IW)= MIN( MAX(-1._JPRB, PAER_ASYM(JL,JK,IW)), 1._JPRB)
+         PAER_SSA(JL,JK,IW) = MIN(MAX(1e-4_JPRB,   PAER_SSA(JL,JK,IW) ), 0.9999_JPRB)
+         PAER_ASYM(JL,JK,IW)= MIN(MAX(-0.9999_JPRB, PAER_ASYM(JL,JK,IW)), 0.9999_JPRB)
        ENDDO
        DO IW=1,16
          PAER_TAU_LW(JL,JK,IW) = MAX(REPSCAER, PAER_TAU_LW(JL,JK,IW))

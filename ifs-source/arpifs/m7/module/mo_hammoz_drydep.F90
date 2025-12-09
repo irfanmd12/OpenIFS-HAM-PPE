@@ -505,12 +505,15 @@ MODULE mo_hammoz_drydep
        imode=trlist%ti(jt)%mode
        SELECT CASE (imode)
        CASE(2)
+          !zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_ait  !casve_2:fixed
        CASE(5)
           zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_ait
        CASE(3)
+          !zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_acc  !casve_2:fixed
        CASE(6)
           zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_acc
        CASE(4)
+          !zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_coa  !casve_2:fixed
        CASE(7)
           zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_coa
        END SELECT

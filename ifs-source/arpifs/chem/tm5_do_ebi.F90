@@ -654,12 +654,14 @@ ZDT2=PDT*PDT
 
                ZQDMS1=PRR(JL,KDMSOHA)*PY(JL,IOH)+PRR(JL,KDMSNO3)*PY(JL,INO3)
                ZQDMS2=PRR(JL,KDMSOHB)*PY(JL,IOH)
+               ! ZQDMS2 = scale_so2_reactions *  PRR(JL,KDMSOHB)*PY(JL,IOH) !casve_2: new PPE scale
                ZQDMS=ZQDMS1+ZQDMS2
-               ZQDMS = ZQDMS*scale_so2_reactions  !casve: add PPE weights for dms losses
+               ZQDMS = ZQDMS*scale_so2_reactions  	!casve_1: add PPE weights
                PY(JL,IDMS)=PY0(JL,IDMS)/(1._JPRB+ZQDMS*PDT)
                ZPSO2=PY(JL,IDMS)*(ZQDMS1+0.75_JPRB*ZQDMS2)
-               ZPSO2=ZPSO2*scale_so2_reactions !eehol: add PPE weights for SO2 productions
+               ZPSO2=ZPSO2*scale_so2_reactions 		!casve_1: add PPE weights for SO2 productions
                ZPMSA=PY(JL,IDMS)*0.25_JPRB*ZQDMS2
+               !ZQSO2=PRR(JL,KSO2OH)*PY(JL,IOH)*scale_so2_reactions 	    !casve_2: new PPE scale for SO2 rate
                ZQSO2=PRR(JL,KSO2OH)*PY(JL,IOH)
                ZQSO2D=ZQSO2 + PVD(JL,ISO2)
                PY(JL,ISO2)=(PY0(JL,ISO2)+ZPSO2*PDT) /(1._JPRB+ZQSO2D*PDT)  !ZQSO2d includes deposition
