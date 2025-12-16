@@ -324,6 +324,7 @@ CONTAINS
     USE mo_ham,              ONLY: sizeclass, nclass
     USE mo_ham_wetdep_data,  ONLY: csr_strat_wat, csr_strat_mix, csr_strat_ice, csr_conv, &
                                    cbcr, cbcs
+    USE PPE_VARS, ONLY: scale_so4_coating !casve: add PPE weight
 
     IMPLICIT NONE
 
@@ -331,7 +332,8 @@ CONTAINS
  
     LOGICAL :: lsedi(naeroclass(HAM_M7)) = (/.FALSE., .FALSE., .TRUE., .TRUE.,  & ! soluble modes
                                         .FALSE., .TRUE., .TRUE. /)  ! insoluble modes
- 
+
+    so4_coating_threshold = so4_coating_threshold * scale_so4_coating ! casve: Apply PPE scale
 
     !>>dod soa 
     !---executable procedure

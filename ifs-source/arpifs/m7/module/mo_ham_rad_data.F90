@@ -159,7 +159,7 @@ CONTAINS
     !   -
 
     USE mo_ham,  ONLY: naerorad, nrad, nham_subm, HAM_M7, HAM_SALSA
-
+    USE PPE_VARS, ONLY: bc_rad_ni, du_rad_ni !casve: PPE
     IMPLICIT NONE
 
     !---subroutine interface
@@ -167,6 +167,7 @@ CONTAINS
 
     !---local variables
     INTEGER :: itable
+    REAL(dp) :: scale_du_rad_ni, scale_bc_rad_ni !casve: scalers
 
     !--- Initialize wavelength settings
 
@@ -242,6 +243,9 @@ CONTAINS
    cni(Nwv_sw+1:Nwv_sw+Nwv_sw_opt,iradbc) =                                                          &
         (/ 7.10E-01_dp,   6.99E-01_dp                                                                /)
 
+   scale_bc_rad_ni = bc_rad_ni / cni(Nwv_sw+1,iradbc)
+   cni(1:Nwv_sw_tot,iradbc) = cni(1:Nwv_sw_tot,iradbc) * scale_bc_rad_ni
+
    !--- Organic Carbon (Medium-absorbing values from Bond & Bergstrom, 2006):
    !
    !    - wavelength dependency scaled from OPAC (Hess et al., 1998)
@@ -306,6 +310,9 @@ CONTAINS
 
    cni(Nwv_sw+1:Nwv_sw+Nwv_sw_opt,iraddu) =                                                          &
         (/ 1.000E-03_dp,  8.400E-4_dp                                                                /)
+
+   scale_du_rad_ni = du_rad_ni / cni(Nwv_sw+1,iraddu)
+   cni(1:Nwv_sw_tot,iraddu) = cni(1:Nwv_sw_tot,iraddu) * scale_du_rad_ni
 
    !--- Water (provided by Stefan Kinne interpolated with code by Andy Lacis (NASA-GISS):
    !          (Hale and Querry [1973] for 0.2 to 0.7 mm, 

@@ -37,6 +37,8 @@ USE YOM_YGFL , ONLY : TYPE_GFLD
 USE TM5_CHEM_MODULE,ONLY: NREACW,NTLOW,NTEMP,KSO2HP,KSO2O3, &
  &  HENRY,IMSA,ISO4,IHNO3,INH4,IH2O2,IO3,ISO2,INH3,INO3_A
 
+USE PPE_VARS, ONLY: scale_so2_reactions !casve: PPE scales
+
 IMPLICIT NONE
 
 ! input/output
@@ -195,6 +197,9 @@ DO JL=KIDIA,KFDIA
     ZRW(JL,KSO2HP)=ZRW(JL,KSO2HP)/ZXL*ZPHSO2/(1._JPRB+ZPHS4)*ZPHH2O2/(1._JPRB+ZPHH2O2)
     ZRW(JL,KSO2O3)=(ZXSO2O3A+ZXSO2O3B)/ZXL*ZPHS4/(1._JPRB+ZPHS4)*ZPHOZONE/&
                 & (1._JPRB+ZPHOZONE)
+
+    ZRW(JL,KSO2HP) = ZRW(JL,KSO2HP) * scale_so2_reactions   !casve: PPE scale for wetchem: S(IV)+H2O2
+    ZRW(JL,KSO2O3) = ZRW(JL,KSO2O3) * scale_so2_reactions   !casve: PPE scale for wetchem: S(IV)+O3
   ENDIF !cloudy
 ENDDO ! JL LOOP
 
@@ -226,7 +231,7 @@ DO JL=KIDIA,KFDIA
       !
       ZSO2X_DP=PY(JL,ISO2) 
       IF ( ZSO2X_DP > 1E-22_JPRD ) THEN
-        ZB1_DP=MAX(1E-22_JPRD,ZRW(JL,KSO2HP))           ! <--- casve_2: apply scale_so2_reaction here 
+        ZB1_DP=MAX(1E-22_JPRD,ZRW(JL,KSO2HP))
         ZB2_DP=ZB1_DP*(PY0(JL,IH2O2)-ZSO2X_DP)
         ZDISC_DP=MIN(1._JPRB,SQRT(ZB2_DP*ZB2_DP))        ! disc is b2 for b3=0.0
         ZX1_DP=(ZB2_DP-ZDISC_DP)/(-2._JPRB*ZB1_DP)          ! in this case ZX1 =0.

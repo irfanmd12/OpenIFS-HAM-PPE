@@ -500,22 +500,22 @@ MODULE mo_hammoz_drydep
       zvd(jl,jt) = MIN(zvd(jl,jt) , 2._dp*(zdz/time_step_len))
     END DO
 
-    !eehol: add PPE weights
+    !casve: add PPE weights
     IF (trlist%ti(jt)%nphase == AEROSOLMASS .OR. trlist%ti(jt)%nphase == AEROSOLNUMBER) THEN
        imode=trlist%ti(jt)%mode
        SELECT CASE (imode)
        CASE(2)
           !zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_ait  !casve_2:fixed
        CASE(5)
-          zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_ait
+          !zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_ait
        CASE(3)
-          !zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_acc  !casve_2:fixed
+          zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_acc
        CASE(6)
           zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_acc
        CASE(4)
           !zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_coa  !casve_2:fixed
        CASE(7)
-          zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_coa
+          !zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_coa
        END SELECT
     ENDIF
 #ifdef HAMMOZ
