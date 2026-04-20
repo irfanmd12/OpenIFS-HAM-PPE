@@ -91,6 +91,7 @@ USE YOEPHY   , ONLY : TEPHY
 USE YOEAERMAP, ONLY : TEAERMAP
 USE YOEAERSRC, ONLY : TEAERSRC
 
+USE PPE_VARS, ONLY: scale_emi_du !eehol: add PPE weight
 !------------------------------------------------------------------------------!
 !             0.6 ARGUMENTS TEGEN                                              !
 !                                                                              !
@@ -160,8 +161,6 @@ REAL(KIND=JPRB), PARAMETER    :: mf_coa_r12_inv = 1./(mf_coa_r1+mf_coa_r2)
 REAL(KIND=JPRB), PARAMETER    :: mmr_ai=0.37E-4  ! cm
 REAL(KIND=JPRB), PARAMETER    :: mmr_ci=1.75E-4
 
-!----------------------------------------------------------------
-USE PPE_VARS, ONLY: scale_emi_du !eehol: add PPE weight
 
 !-----------------------------------------------------------------------
 !*     0.1   ARGUMENTS

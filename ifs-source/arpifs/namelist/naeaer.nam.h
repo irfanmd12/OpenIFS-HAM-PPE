@@ -11,9 +11,9 @@ NAMELIST/NAEAER/&
   & NDRYDEP  , NDUSRCP  , &
   & RAERDUB  , RDDUAER  , RFCTDUR  , RFCTSSR  , RLATVOL  , RLONVOL  , &
   & RSUCV1   , RSUCV2   , &
-  & NAERSCAV , LSEASALT_RH80,  NDRYDEPVEL_DYN, RAERDUST_REBOUND,&
+  & NAERSCAV , LSEASALT_RH80,  NDRYDEPVEL_DYN, RAERDUST_REBOUND, &
   & LAERDUSTSOURCE, LAERDUST_NEWBIN, YAERO_DESC, NSO4SCHEME, &
-  & NAER_BLNUCL, LAERDUSTSIZEVAR, DCAL, GUSTS, NOSEASALT &
+  & NAER_BLNUCL, LAERDUSTSIZEVAR, DCAL, GUSTS, NOSEASALT, &
   & scale_nuc_ft,scale_emi_cmr_ff,scale_emi_cmr_bb,scale_emi_cmr_bf, & !eehol: add PPE weights
   & scale_emi_ff,scale_emi_bb,scale_emi_bf,scale_emi_dms,scale_emi_ssa, &
   & scale_emi_so2,scale_emi_du,scale_drydep_ait,scale_drydep_acc, &
