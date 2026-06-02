@@ -8,7 +8,8 @@ SUBROUTINE PPE_init(YDMODEL)
 ! │                                                                            │                                                                      
 ! │                                                                            │                                                                      
 ! │ Author : Eemeli Holopainen (FORTH)   holopainen@iceht.forth.gr             │
-! │ -------                                                                    |
+! │ Carl Svenhag (AU) for MM-PPE MIP project 
+!   carl.svenhag@envs.au.dk                                                                 |
 ! │                                                                            │                                                                      
 ! │                                                                            │                                                                      
 ! │ Interface :                                                                │                                                                      
@@ -20,30 +21,39 @@ USE PARKIND1, ONLY : JPIM  , JPRB
 !USE YOM_YGFL, ONLY : TYPE_GFLD   ! Gives type for YGFL
 USE TYPE_MODEL,   ONLY: MODEL
 
-USE PPE_vars, ONLY: scale_nuc_ft                   , & !eehol: add PPE weights                                                                   
-   &                   scale_emi_cmr_ff               , &
-   &                   scale_emi_cmr_bb               , &
-   &                   scale_emi_cmr_bf               , &
-   &                   scale_emi_ff                   , &
-   &                   scale_emi_bb                   , &
-   &                   scale_emi_bf                   , &
-   &                   scale_emi_dms                  , &
-   &                   scale_emi_ssa                  , &
-   &                   scale_emi_so2                  , &
-   &                   scale_emi_du                   , &
-   &                   scale_drydep_ait               , &
-   &                   scale_drydep_acc               , &
-   &                   scale_drydep_coa               , &
-   &                   scale_wetdep_ic                , &
-   &                   scale_wetdep_bc                , &
-   &                   bc_rad_ni                      , &
-   &                   du_rad_ni                      , &
-   &                   scale_so4_coating              , &
-   &                   scale_kappa_ss                 , &
-   &                   scale_kappa_so4                , &
-   &                   pH_pert                        , &
-   &                   scale_so2_reactions            , &
-   &                   scale_vertical_velocity
+USE PPE_vars, ONLY: scale_emi_so2 ,	&
+&	scale_emi_ant_bc	,	&
+&	scale_emi_bb_bc		,	&
+&	scale_emi_bb_oc		,	&
+&	scale_emi_dms		,	&
+&	scale_emi_ssa		,	&
+&	scale_emi_ssc		,	&
+&	scale_emi_du		,	&
+&	scale_emi_cmr_ff	,	&
+&	scale_emi_cmr_bb	,	&
+&	bc_rad_ni		,	&
+&	oc_rad_ni		,	&
+&	du_rad_ni		,	&
+&	scale_wetdep_ic		,	&
+&	scale_drydep_acc	,	&
+&	scale_kappa_so4		,	&
+&	scale_so4_coating	,	&
+&	scale_ss_expo		,	&
+&	scale_nuc_ft		,	&
+&	scale_so2_reactions	,	&
+&	scale_dms_reactions	,	&
+&	scale_vertical_velocity	,	&
+&	ppe_RCL_INHOMOGAUT	,	&
+&	ppe_RSNOWLIN1		,	&
+&	ppe_RVICE		,	&
+&	ppe_RHCRIT_SFC		,	&
+&	ppe_RHCRIT_ALOFT	,	&
+&	ppe_ENT_DEEP		,	&
+&	ppe_ENT_SHALLOW		,	&
+&	ppe_RPRCON		,	&
+&	ppe_RCLOUD_FRAC_STD	,	&
+&	ppe_PRANDTL		,	&
+&	ppe_scale_NACT
 
 USE TM5M7_DATA, ONLY: Kap_su,Kap_ss !casve: old ppe setup
 USE MO_HAM_M7CTL, ONLY: so4_coating_threshold
@@ -73,60 +83,52 @@ TYPE(MODEL),     INTENT(IN)    :: YDMODEL
 !IF (LHOOK) CALL DR_HOOK('PPE_INIT',0,ZHOOK_HANDLE)
 
 !-->eehol: init PPE weights according to namelist                                                                                                     
-scale_nuc_ft     = YDMODEL%YRML_PHY_RAD%YREAERATM%scale_nuc_ft
-scale_emi_cmr_ff = YDMODEL%YRML_PHY_RAD%YREAERATM%scale_emi_cmr_ff
-scale_emi_cmr_bb = YDMODEL%YRML_PHY_RAD%YREAERATM%scale_emi_cmr_bb
-scale_emi_cmr_bf = YDMODEL%YRML_PHY_RAD%YREAERATM%scale_emi_cmr_bf
-scale_emi_ff     = YDMODEL%YRML_PHY_RAD%YREAERATM%scale_emi_ff
-scale_emi_bb     = YDMODEL%YRML_PHY_RAD%YREAERATM%scale_emi_bb
-scale_emi_bf     = YDMODEL%YRML_PHY_RAD%YREAERATM%scale_emi_bf
-scale_emi_dms    = YDMODEL%YRML_PHY_RAD%YREAERATM%scale_emi_dms
-scale_emi_ssa    = YDMODEL%YRML_PHY_RAD%YREAERATM%scale_emi_ssa
-scale_emi_so2    = YDMODEL%YRML_PHY_RAD%YREAERATM%scale_emi_so2
-scale_emi_du     = YDMODEL%YRML_PHY_RAD%YREAERATM%scale_emi_du
-scale_drydep_ait = YDMODEL%YRML_PHY_RAD%YREAERATM%scale_drydep_ait
-scale_drydep_acc = YDMODEL%YRML_PHY_RAD%YREAERATM%scale_drydep_acc
-scale_drydep_coa = YDMODEL%YRML_PHY_RAD%YREAERATM%scale_drydep_coa
-scale_wetdep_ic  = YDMODEL%YRML_PHY_RAD%YREAERATM%scale_wetdep_ic
-scale_wetdep_bc  = YDMODEL%YRML_PHY_RAD%YREAERATM%scale_wetdep_bc
-bc_rad_ni        = YDMODEL%YRML_PHY_RAD%YREAERATM%bc_rad_ni
-du_rad_ni        = YDMODEL%YRML_PHY_RAD%YREAERATM%du_rad_ni
-scale_so4_coating = YDMODEL%YRML_PHY_RAD%YREAERATM%scale_so4_coating
-scale_kappa_ss   = YDMODEL%YRML_PHY_RAD%YREAERATM%scale_kappa_ss
-scale_kappa_so4  = YDMODEL%YRML_PHY_RAD%YREAERATM%scale_kappa_so4
-pH_pert          = YDMODEL%YRML_PHY_RAD%YREAERATM%pH_pert
-scale_so2_reactions = YDMODEL%YRML_PHY_RAD%YREAERATM%scale_so2_reactions
-scale_vertical_velocity = YDMODEL%YRML_PHY_RAD%YREAERATM%scale_vertical_velocity
-!<--eehol
+!<---casve:
+scale_emi_so2		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_emi_so2
+scale_emi_ant_bc	=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_emi_ant_bc
+scale_emi_bb_bc		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_emi_bb_bc
+scale_emi_bb_oc		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_emi_bb_oc
+scale_emi_dms		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_emi_dms
+scale_emi_ssa		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_emi_ssa
+scale_emi_ssc		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_emi_ssc
+scale_emi_du		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_emi_du
+scale_emi_cmr_ff	=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_emi_cmr_ff
+scale_emi_cmr_bb	=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_emi_cmr_bb
+bc_rad_ni		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	bc_rad_ni
+oc_rad_ni		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	oc_rad_ni
+du_rad_ni		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	du_rad_ni
+scale_wetdep_ic		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_wetdep_ic
+scale_drydep_acc	=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_drydep_acc
+scale_kappa_so4		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_kappa_so4
+scale_so4_coating	=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_so4_coating
+scale_ss_expo		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_ss_expo
+scale_nuc_ft		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_nuc_ft
+scale_so2_reactions	=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_so2_reactions
+scale_dms_reactions	=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_dms_reactions
+scale_vertical_velocity	=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_vertical_velocity
+ppe_RCL_INHOMOGAUT	=	YDMODEL%YRML_PHY_RAD%YREAERATM%	ppe_RCL_INHOMOGAUT
+ppe_RSNOWLIN1		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	ppe_RSNOWLIN1
+ppe_RVICE		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	ppe_RVICE
+ppe_RHCRIT_SFC		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	ppe_RHCRIT_SFC
+ppe_RHCRIT_ALOFT	=	YDMODEL%YRML_PHY_RAD%YREAERATM%	ppe_RHCRIT_ALOFT
+ppe_ENT_DEEP		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	ppe_ENT_DEEP
+ppe_ENT_SHALLOW		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	ppe_ENT_SHALLOW
+ppe_RPRCON		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	ppe_RPRCON
+ppe_RCLOUD_FRAC_STD	=	YDMODEL%YRML_PHY_RAD%YREAERATM%	ppe_RCLOUD_FRAC_STD
+ppe_PRANDTL		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	ppe_PRANDTL
+ppe_scale_NACT		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	ppe_scale_NACT
+
+
+
 
 !WRITE(4356,*) 'Kap_su =', Kap_su
 !WRITE(4356,*) 'scale_kappa_so4 =', scale_kappa_so4!
 !WRITE(4356,*) 'Kap_ss =', Kap_ss
 !WRITE(4356,*) 'scale_kappa_ss =', scale_kappa_ss
 
-!eehol (ppe): weigh the initial values with scales (those that are parameters so updating original values)
+!eehol (ppe): tm5 weigh the initial values with scales (those that are parameters so updating original values)
 Kap_su=Kap_su*scale_kappa_so4                                                                                                  
-Kap_ss=Kap_ss*scale_kappa_ss                                                                                                   
+!Kap_ss=Kap_ss*scale_kappa_ss                                                                                                   
 so4_coating_threshold = so4_coating_threshold*scale_so4_coating
-!eehol: these can be modified straight to namelist... need to check this!
-!cmr_ff=cmr_ff*scale_emi_cmr_ff
-!cmr_bb=cmr_bb*scale_emi_cmr_bb
-!cmr_bg=cmr_bg*scale_emi_cmr_bf
-!rad_emi_ff_sol= cmr_ff
-!rad_emi_ff_insol= cmr_ff
-!rad_emi_ene_sol= cmr_ff
-!rad_emi_ene_insol= cmr_ff
-!rad_emi_ind_sol= cmr_ff
-!rad_emi_ind_insol= cmr_ff
-!rad_emi_tra_sol= cmr_ff
-!rad_emi_tra_insol= cmr_ff
-!rad_emi_shp_sol = cmr_ff
-!rad_emi_shp_insol= cmr_ff
-!rad_emi_air_sol= cmr_ff
-!rad_emi_air_insol= cmr_ff
-!rad_emi_bb_sol= cmr_bb
-!rad_emi_bb_insol= cmr_ff
-!rad_emi_bf_sol= cmr_bb
-!rad_emi_bf_insol= cmr_ff
 
 END SUBROUTINE PPE_init

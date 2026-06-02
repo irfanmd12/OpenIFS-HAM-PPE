@@ -2280,9 +2280,11 @@ SUBROUTINE m7_nuck(kproma,  kbdim,  klev,   krow,          &
   END If
 #endif  
 
-  !eehol: add PPE weights
+  !casve: add PPE weights
   zsns(1:kproma,:)=zsns(1:kproma,:)*scale_nuc_ft
   zsnrate(1:kproma,:)=zsnrate(1:kproma,:)*scale_nuc_ft
+  zons(1:kproma,:)=zsns(1:kproma,:)*scale_nuc_ft
+  zonrate(1:kproma,:)=zsnrate(1:kproma,:)*scale_nuc_ft
 
   DO jk = 1, klev
     DO jl = 1, kproma

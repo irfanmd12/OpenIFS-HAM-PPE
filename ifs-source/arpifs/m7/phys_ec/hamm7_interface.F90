@@ -451,7 +451,7 @@ LOGICAL         :: LBLHFOUND(KLON) ! logical if boundary layer height is found
 REAL(KIND=JPRB) :: ZRG             ! 1/RG
 
 !!! parameters needed for diagnostic aerosol optical properties
-LOGICAL, PARAMETER :: LSAFETY=.FALSE. ! If true, impose limits on computed optical properties
+LOGICAL, PARAMETER :: LSAFETY=.TRUE. ! If true, impose limits on computed optical properties
 LOGICAL         :: LDIAG_AEROPT ! logical for aerosol optics
 REAL(KIND=JPRB) :: ZAER_TAU_DIAG(KLON,KLEV,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG)
 REAL(KIND=JPRB) :: ZAER_SSA_DIAG(KLON,KLEV,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG)
@@ -460,6 +460,13 @@ REAL(KIND=JPRB) :: LAMBDA_DIAG(YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG)
 
 REAL(KIND=JPRB) :: ZAOD_DIAG(KLON,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG), ZSSA_DIAG(KLON,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG)
 REAL(KIND=JPRB) :: ZABS_DIAG(KLON,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG), ZASY_DIAG(KLON,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG)
+
+REAL(KIND=JPRB) :: TAU_MODE_550nm(KLON,NCLASS)                ! casve: added 550 nm mode-spec diagnostics
+
+REAL(KIND=JPRB) :: ZTARGET_GZ ! diagnostic of 1km CCN and BC
+REAL(KIND=JPRB) :: W_1KM, ZDENOM
+REAL(KIND=JPRB) :: SO4_1KM(KLON)
+REAL(KIND=JPRB) :: SO4_MASS(KLON,KLEV)
 !-----------------------------------------------------------------------
 
 #include "abor1.intfb.h"
@@ -1661,6 +1668,7 @@ CASE (1)
 
  CASE (2)
    ! Use HAM codes to calculate optical properties
+   TAU_MODE_550nm(KIDIA:KFDIA,:) = 0.0_JPRB
    LWBANDS=16
    PRS1D(KIDIA:KFDIA,:) = PRS1(KIDIA:KFDIA,1:KLEV)-PRS1(KIDIA:KFDIA,0:KLEV-1)
 
@@ -1675,7 +1683,7 @@ CASE (1)
    CALL HAM_RAD(KFDIA, KLON, KLEV, ZKROW, LWBANDS, NASWBAND, ZXTM0, PRS1D, &
         & ZAER_TAU(:,:,:,1), ZAER_SSA, ZAER_ASYM, ZAER_TAU_LW, ZM6RP, &
         & LDIAG_AEROPT,NAERO_WVL_DIAG,YGFL%NAERO_WVL_DIAG_TYPES, &
-        & LAMBDA_DIAG, ZAER_TAU_DIAG, ZAER_SSA_DIAG, ZAER_ASYM_DIAG)
+        & LAMBDA_DIAG, ZAER_TAU_DIAG, ZAER_SSA_DIAG, ZAER_ASYM_DIAG, TAU_MODE_550nm)
    !CALL ham_rad_cache_cleanup
 
    DO JK = 1, KLEV
@@ -1725,8 +1733,8 @@ CASE (1)
      DO JL = KIDIA,KFDIA
        DO IW=1,NASWBAND
          PAER_TAU(JL,JK,IW) = MAX(REPSCAER,      PAER_TAU(JL,JK,IW) )
-         PAER_SSA(JL,JK,IW) = MIN(MAX(0._JPRB,   PAER_SSA(JL,JK,IW) ), 1._JPRB)
-         PAER_ASYM(JL,JK,IW)= MIN( MAX(-1._JPRB, PAER_ASYM(JL,JK,IW)), 1._JPRB)
+         PAER_SSA(JL,JK,IW) = MIN(MAX(1e-4_JPRB,   PAER_SSA(JL,JK,IW) ), 0.9999_JPRB)
+         PAER_ASYM(JL,JK,IW)= MIN(MAX(-0.9999_JPRB, PAER_ASYM(JL,JK,IW)), 0.9999_JPRB)
        ENDDO
        DO IW=1,16
          PAER_TAU_LW(JL,JK,IW) = MAX(REPSCAER, PAER_TAU_LW(JL,JK,IW))
@@ -1842,197 +1850,154 @@ IF(.NOT.LIFSMIN  .AND. .NOT.LIFSTRAJ) THEN
 
   !** YAEROUT(1) : RADIATIVE PROPERTIES
   
-  ! AOD/SSA/ASY of one internal (short) wavelengths - 533 nm
-  PGFL(KIDIA:KFDIA,1,YAEROUT(1)%MP)=PAOD(KIDIA:KFDIA,10)
-  PGFL(KIDIA:KFDIA,2,YAEROUT(1)%MP)=PSSA(KIDIA:KFDIA,10)
-  PGFL(KIDIA:KFDIA,3,YAEROUT(1)%MP)=PASY(KIDIA:KFDIA,10)
-
-  ! AOD of 14 internal (short) wavelengths
-  PGFL(KIDIA:KFDIA,4:17,YAEROUT(1)%MP)=PAOD(KIDIA:KFDIA,1:14)
-
-  ! AOD of 16 internal (long) wavelengths
-  PGFL(KIDIA:KFDIA,18:33,YAEROUT(1)%MP)= PAOD_LW(KIDIA:KFDIA,1:16)
-
-  !** YAEROUT(2) : DRY DEPOSITION
-
-  DO JN=1,NAEROCOMP
-    PGFL(KIDIA:KFDIA,ind_oifs_ham%ind_mass_OIFS(JN),YAEROUT(2)%MP)=ZDDEPFLUX(KIDIA:KFDIA,ind_oifs_ham%IND_mass_HAM(JN))
-  END DO
-  DO JN=1,NCLASS
-    PGFL(KIDIA:KFDIA,ind_oifs_ham%ind_class_OIFS(JN),YAEROUT(2)%MP)=ZDDEPFLUX(KIDIA:KFDIA,ind_oifs_ham%IND_class_HAM(JN))
-  END DO
-  
-  !** YAEROUT(3) : COLUMN INTEGRATED WET-DEPOSITION
-
-  DO JN=1,NACTAERO
-    PGFL(KIDIA:KFDIA,KAERO(JN),YAEROUT(3)%MP)  = WDEPOUT_2D(KIDIA:KFDIA,KAERO(JN))
-  END DO
-  
-  !** YAEROUT(4) : SEDIMENTATION
-
-  DO JN=1,NAEROCOMP
-    PGFL(KIDIA:KFDIA,ind_oifs_ham%ind_mass_OIFS(JN),YAEROUT(4)%MP)  = ZSEDIFLUXSURF(KIDIA:KFDIA,ind_oifs_ham%IND_mass_HAM(JN))
-  END DO
-  DO JN=1,NCLASS
-    PGFL(KIDIA:KFDIA,ind_oifs_ham%ind_class_OIFS(JN),YAEROUT(4)%MP) = ZSEDIFLUXSURF(KIDIA:KFDIA,ind_oifs_ham%IND_class_HAM(JN))
-  END DO
-
-  !** YAEROUT(5) : NET AEROSOLS FLUXES (EMISSIONS - ???) ; level index of top of boundary layer ; boundary layer height
-  
-  DO JN=1,NACTAERO
-    PGFL(KIDIA:KFDIA,KAERO(JN),YAEROUT(5)%MP)  = PAERSRC(KIDIA:KFDIA,KAERO(JN)) - PCFLX(KIDIA:KFDIA,KAERO(JN))* ZDPG(KIDIA:KFDIA,KLEV)
-  END DO
-  PGFL(KIDIA:KFDIA,NACTAERO+2,YAEROUT(5)%MP)  = ZBLHIDX(KIDIA:KFDIA)
-  PGFL(KIDIA:KFDIA,NACTAERO+3,YAEROUT(5)%MP)  = PBLH(KIDIA:KFDIA)
-
   !** YAEROUT(6:10) : Store all requested AOP at selected (diagnostic) wavelengths
   
-  IF(MOD(NSTEP,NRADFR) == 0) THEN
-    IF (YGFL%NAERO_WVL_DIAG_TYPES >= JPAERO_WVL_AOD) THEN
-      PGFL(KIDIA:KFDIA, 1:NAERO_WVL_DIAG, YAEROUT(6)%MP) = PAERO_WVL_DIAG(KIDIA:KFDIA, 1:NAERO_WVL_DIAG, JPAERO_WVL_AOD)
-    ENDIF
-    IF (YGFL%NAERO_WVL_DIAG_TYPES >= JPAERO_WVL_AODABS) THEN
-      PGFL(KIDIA:KFDIA, 1:NAERO_WVL_DIAG, YAEROUT(7)%MP) = PAERO_WVL_DIAG(KIDIA:KFDIA, 1:NAERO_WVL_DIAG, JPAERO_WVL_AODABS)
-    ENDIF
-    IF (YGFL%NAERO_WVL_DIAG_TYPES >= JPAERO_WVL_AODFM) THEN
-      PGFL(KIDIA:KFDIA, 1:NAERO_WVL_DIAG, YAEROUT(8)%MP) = PAERO_WVL_DIAG(KIDIA:KFDIA, 1:NAERO_WVL_DIAG, JPAERO_WVL_AODFM)
-    ENDIF
-    IF (YGFL%NAERO_WVL_DIAG_TYPES >= JPAERO_WVL_SSA) THEN
-      PGFL(KIDIA:KFDIA, 1:NAERO_WVL_DIAG, YAEROUT(9)%MP) = PAERO_WVL_DIAG(KIDIA:KFDIA, 1:NAERO_WVL_DIAG, JPAERO_WVL_SSA)
-    ENDIF
-    IF (YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG_TYPES >= JPAERO_WVL_ASSIMETRY) THEN
-      PGFL(KIDIA:KFDIA, 1:NAERO_WVL_DIAG, YAEROUT(10)%MP) = PAERO_WVL_DIAG(KIDIA:KFDIA, 1:NAERO_WVL_DIAG, JPAERO_WVL_ASSIMETRY)
-    ENDIF
-  ENDIF
+  !IF(MOD(NSTEP,NRADFR) == 0) THEN
+   ! IF (YGFL%NAERO_WVL_DIAG_TYPES >= JPAERO_WVL_AOD) THEN
+    !  PGFL(KIDIA:KFDIA, 1:NAERO_WVL_DIAG, YAEROUT(6)%MP) = PAERO_WVL_DIAG(KIDIA:KFDIA, 1:NAERO_WVL_DIAG, JPAERO_WVL_AOD)
+    !ENDIF
+   !IF (YGFL%NAERO_WVL_DIAG_TYPES >= JPAERO_WVL_AODABS) THEN
+     ! PGFL(KIDIA:KFDIA, 1:NAERO_WVL_DIAG, YAEROUT(7)%MP) = PAERO_WVL_DIAG(KIDIA:KFDIA, 1:NAERO_WVL_DIAG, JPAERO_WVL_AODABS)
+    !ENDIF
+    !IF (YGFL%NAERO_WVL_DIAG_TYPES >= JPAERO_WVL_AODFM) THEN
+    !  PGFL(KIDIA:KFDIA, 1:NAERO_WVL_DIAG, YAEROUT(8)%MP) = PAERO_WVL_DIAG(KIDIA:KFDIA, 1:NAERO_WVL_DIAG, JPAERO_WVL_AODFM)
+   ! ENDIF
+   ! IF (YGFL%NAERO_WVL_DIAG_TYPES >= JPAERO_WVL_SSA) THEN
+    !  PGFL(KIDIA:KFDIA, 1:NAERO_WVL_DIAG, YAEROUT(9)%MP) = PAERO_WVL_DIAG(KIDIA:KFDIA, 1:NAERO_WVL_DIAG, JPAERO_WVL_SSA)
+   ! ENDIF
+    !IF (YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG_TYPES >= JPAERO_WVL_ASSIMETRY) THEN
+    !  PGFL(KIDIA:KFDIA, 1:NAERO_WVL_DIAG, YAEROUT(10)%MP) = PAERO_WVL_DIAG(KIDIA:KFDIA, 1:NAERO_WVL_DIAG, JPAERO_WVL_ASSIMETRY)
+   ! ENDIF
+  !ENDIF
   
   !** YAEROUT(11) : Total column mass and number concentration
   
-  DO JN=1,NAEROCOMP
-    JO=ind_oifs_ham%ind_mass_OIFS(JN)  ! JO -> index context OIFS 
-    JH=ind_oifs_ham%IND_mass_HAM(JN)   ! JH -> index context HAM 
-    JY=YAEROUT(11)%MP
-    ZTMP(KIDIA:KFDIA)=0.0_JPRB
-    DO JK=1,KLEV
-      ZTMP(KIDIA:KFDIA)= ZTMP(KIDIA:KFDIA) + (ZXTM1(KIDIA:KFDIA,JK,JH)+(ZXTTE(KIDIA:KFDIA,JK,JH)*TIME_STEP_LEN)) * ZDPG(KIDIA:KFDIA,JK)
-    END DO
-    PGFL(KIDIA:KFDIA,JO,JY) = ZTMP(KIDIA:KFDIA)
-  END DO
+  !DO JN=1,NAEROCOMP
+   ! JO=ind_oifs_ham%ind_mass_OIFS(JN)  ! JO -> index context OIFS 
+   ! JH=ind_oifs_ham%IND_mass_HAM(JN)   ! JH -> index context HAM 
+   ! JY=YAEROUT(11)%MP
+    !ZTMP(KIDIA:KFDIA)=0.0_JPRB
+   ! DO JK=1,KLEV
+   !   ZTMP(KIDIA:KFDIA)= ZTMP(KIDIA:KFDIA) + (ZXTM1(KIDIA:KFDIA,JK,JH)+(ZXTTE(KIDIA:KFDIA,JK,JH)*TIME_STEP_LEN)) * ZDPG(KIDIA:KFDIA,JK)
+   ! END DO
+  !  PGFL(KIDIA:KFDIA,JO,JY) = ZTMP(KIDIA:KFDIA)
+  !END DO
 
-  DO JN=1,NCLASS
-    JO=ind_oifs_ham%ind_class_OIFS(JN)  ! JO -> index context OIFS 
-    JH=ind_oifs_ham%IND_class_HAM(JN)   ! JH -> index context HAM 
-    JY=YAEROUT(11)%MP
-    ZTMP(KIDIA:KFDIA)=0.0_JPRB
-    DO JK=1,KLEV
-      ZTMP(KIDIA:KFDIA) = ZTMP(KIDIA:KFDIA) + (ZXTM1(KIDIA:KFDIA,JK,JH)+(ZXTTE(KIDIA:KFDIA,JK,JH)*TIME_STEP_LEN)) * ZDPG(KIDIA:KFDIA,JK)
-    END DO
-    PGFL(KIDIA:KFDIA,JO,JY) = ZTMP(KIDIA:KFDIA)
-  END DO
+  !DO JN=1,NCLASS
+  !  JO=ind_oifs_ham%ind_class_OIFS(JN)  ! JO -> index context OIFS 
+  !  JH=ind_oifs_ham%IND_class_HAM(JN)   ! JH -> index context HAM 
+  !  JY=YAEROUT(11)%MP
+  !  ZTMP(KIDIA:KFDIA)=0.0_JPRB
+  !  DO JK=1,KLEV
+   !   ZTMP(KIDIA:KFDIA) = ZTMP(KIDIA:KFDIA) + (ZXTM1(KIDIA:KFDIA,JK,JH)+(ZXTTE(KIDIA:KFDIA,JK,JH)*TIME_STEP_LEN)) * ZDPG(KIDIA:KFDIA,JK)
+   ! END DO
+   ! PGFL(KIDIA:KFDIA,JO,JY) = ZTMP(KIDIA:KFDIA)
+  !END DO
 
   !** YAEROUT(12) : mass and number tendency
   ! kg/kg -> kg/m2 N/kg-> N/m2
-  DO JN=1,NAEROCOMP    !ntrac!NACTAERO   
-    JO=ind_oifs_ham%ind_mass_OIFS(JN)  ! JO -> index context OIFS 
-    JH=ind_oifs_ham%IND_mass_HAM(JN)   ! JH -> index context HAM 
-    JY=YAEROUT(12)%MP
-    ZTMP(KIDIA:KFDIA)=0.0_JPRB
-    DO JK=1,KLEV
-      ZTMP(KIDIA:KFDIA) = ZTMP(KIDIA:KFDIA) + ZXTTE(KIDIA:KFDIA,JK,JH)
-    END DO
-    PGFL(KIDIA:KFDIA,JO,JY) = ZTMP(KIDIA:KFDIA)
-  END DO
+  !DO JN=1,NAEROCOMP    !ntrac!NACTAERO   
+  !  JO=ind_oifs_ham%ind_mass_OIFS(JN)  ! JO -> index context OIFS 
+  !  JH=ind_oifs_ham%IND_mass_HAM(JN)   ! JH -> index context HAM 
+  !  JY=YAEROUT(12)%MP
+  !  ZTMP(KIDIA:KFDIA)=0.0_JPRB
+  !  DO JK=1,KLEV
+  !    ZTMP(KIDIA:KFDIA) = ZTMP(KIDIA:KFDIA) + ZXTTE(KIDIA:KFDIA,JK,JH)
+  !  END DO
+   ! PGFL(KIDIA:KFDIA,JO,JY) = ZTMP(KIDIA:KFDIA)
+ ! END DO
 
-  DO JN=1,NCLASS
-    JO=ind_oifs_ham%ind_class_OIFS(JN)  ! JO -> index context OIFS 
-    JH=ind_oifs_ham%IND_class_HAM(JN)   ! JH -> index context HAM 
-    JY=YAEROUT(12)%MP
-    ZTMP(KIDIA:KFDIA)=0.0_JPRB
-    DO JK=1,KLEV
-      ZTMP(KIDIA:KFDIA) = ZTMP(KIDIA:KFDIA) + ZXTTE(KIDIA:KFDIA,JK,JH)
-    END DO
-    PGFL(KIDIA:KFDIA,JO,JY) = ZTMP(KIDIA:KFDIA)
-  END DO
+  !DO JN=1,NCLASS
+   ! JO=ind_oifs_ham%ind_class_OIFS(JN)  ! JO -> index context OIFS 
+   ! JH=ind_oifs_ham%IND_class_HAM(JN)   ! JH -> index context HAM 
+   ! JY=YAEROUT(12)%MP
+  !  ZTMP(KIDIA:KFDIA)=0.0_JPRB
+   ! DO JK=1,KLEV
+   !   ZTMP(KIDIA:KFDIA) = ZTMP(KIDIA:KFDIA) + ZXTTE(KIDIA:KFDIA,JK,JH)
+   ! END DO
+   ! PGFL(KIDIA:KFDIA,JO,JY) = ZTMP(KIDIA:KFDIA)
+ ! END DO
 
   !** YAEROUT(13) : Surface fluxes of tracers (not emissions)
   
-  DO JN=1,NACTAERO
+  !DO JN=1,NACTAERO
     !ZTMP(KIDIA:KFDIA)=0.0_JPRB
     !DO JK=1,KLEV
-    !  ZTMP(KIDIA:KFDIA)=ZTMP(KIDIA:KFDIA)+PCEN(KIDIA:KFDIA,JK,KAERO(JN))
+      !ZTMP(KIDIA:KFDIA)=ZTMP(KIDIA:KFDIA)+PCEN(KIDIA:KFDIA,JK,KAERO(JN))
     !END DO
     !PGFL(KIDIA:KFDIA,KAERO(JN),YAEROUT(13)%MP)  = ZTMP(KIDIA:KFDIA)
-    PGFL(KIDIA:KFDIA,KAERO(JN),YGFL%YAEROUT(13)%MP)= - PCFLX(KIDIA:KFDIA,KAERO(JN))* ZDPG(KIDIA:KFDIA,KLEV)
-  END DO
+    !PGFL(KIDIA:KFDIA,KAERO(JN),YGFL%YAEROUT(13)%MP)= - PCFLX(KIDIA:KFDIA,KAERO(JN))* ZDPG(KIDIA:KFDIA,KLEV)
+  !END DO
 
   !** YAEROUT(14) : Total column tracer/number PREVIOUS (before call to M7) concentration
   
-  DO JN=1,NACTAERO
-    ZTMP(KIDIA:KFDIA)=0.0_JPRB
-    DO JK=1,KLEV
-      ZTMP(KIDIA:KFDIA)=ZTMP(KIDIA:KFDIA)+ZCEN(KIDIA:KFDIA,JK,KAERO(JN))
-    END DO
-    PGFL(KIDIA:KFDIA,KAERO(JN),YAEROUT(14)%MP)  = ZTMP(KIDIA:KFDIA)
-  END DO
+  !DO JN=1,NACTAERO
+  !  ZTMP(KIDIA:KFDIA)=0.0_JPRB
+  !  DO JK=1,KLEV
+  !    ZTMP(KIDIA:KFDIA)=ZTMP(KIDIA:KFDIA)+ZCEN(KIDIA:KFDIA,JK,KAERO(JN))
+  !  END DO
+  !  PGFL(KIDIA:KFDIA,KAERO(JN),YAEROUT(14)%MP)  = ZTMP(KIDIA:KFDIA)
+  !END DO
 
   !** YAEROUT(15) : Total column UPDATED TENDENCIES tracer
   
-  DO JN=1,NACTAERO
-    ZTMP(KIDIA:KFDIA)=0.0_JPRB
-    DO JK=1,KLEV
-      ZTMP(KIDIA:KFDIA)=ZTMP(KIDIA:KFDIA)+PTENC(KIDIA:KFDIA,JK,KAERO(JN))
-    END DO
-    PGFL(KIDIA:KFDIA,KAERO(JN),YAEROUT(15)%MP)  = ZTMP(KIDIA:KFDIA)
-  END DO
+  !DO JN=1,NACTAERO
+  !  ZTMP(KIDIA:KFDIA)=0.0_JPRB
+  !  DO JK=1,KLEV
+  !    ZTMP(KIDIA:KFDIA)=ZTMP(KIDIA:KFDIA)+PTENC(KIDIA:KFDIA,JK,KAERO(JN))
+  !  END DO
+  !  PGFL(KIDIA:KFDIA,KAERO(JN),YAEROUT(15)%MP)  = ZTMP(KIDIA:KFDIA)
+  !END DO
 
   !** YAEROUT(16) : M7 mass and number mixing ratio at surface
   
-  DO JN=1,NAEROCOMP    !ntrac!NACTAERO   
-    JO=ind_oifs_ham%ind_mass_OIFS(JN)  ! JO -> index context OIFS 
-    JH=ind_oifs_ham%IND_mass_HAM(JN)   ! JH -> index context HAM 
-    JY=YAEROUT(16)%MP
-    ZTMP(KIDIA:KFDIA)= ZXTM1(KIDIA:KFDIA,KLEV,JH)+(ZXTTE(KIDIA:KFDIA,KLEV,JH)*TIME_STEP_LEN)!*ZDPG(KIDIA:KFDIA,KLEV)
-    PGFL(KIDIA:KFDIA,JO,JY) = ZTMP(KIDIA:KFDIA)
-  END DO
+  !DO JN=1,NAEROCOMP    !ntrac!NACTAERO   
+  !  JO=ind_oifs_ham%ind_mass_OIFS(JN)  ! JO -> index context OIFS 
+  !  JH=ind_oifs_ham%IND_mass_HAM(JN)   ! JH -> index context HAM 
+  !  JY=YAEROUT(16)%MP
+  !  ZTMP(KIDIA:KFDIA)= ZXTM1(KIDIA:KFDIA,KLEV,JH)+(ZXTTE(KIDIA:KFDIA,KLEV,JH)*TIME_STEP_LEN)!*ZDPG(KIDIA:KFDIA,KLEV)
+  !  PGFL(KIDIA:KFDIA,JO,JY) = ZTMP(KIDIA:KFDIA)
+  !END DO
 
-  DO JN=1,NCLASS
-    JO=ind_oifs_ham%ind_class_OIFS(JN)  ! JO -> index context OIFS 
-    JH=ind_oifs_ham%IND_class_HAM(JN)   ! JH -> index context HAM 
-    JY=YAEROUT(16)%MP
-    ZTMP(KIDIA:KFDIA) =  ZXTM1(KIDIA:KFDIA,KLEV,JH)+(ZXTTE(KIDIA:KFDIA,KLEV,JH)*TIME_STEP_LEN)!*PRHO(KIDIA:KFDIA,KLEV)
-    PGFL(KIDIA:KFDIA,JO,JY) = ZTMP(KIDIA:KFDIA)
-  END DO
+  !DO JN=1,NCLASS
+  !  JO=ind_oifs_ham%ind_class_OIFS(JN)  ! JO -> index context OIFS 
+  !  JH=ind_oifs_ham%IND_class_HAM(JN)   ! JH -> index context HAM 
+  !  JY=YAEROUT(16)%MP
+  !  ZTMP(KIDIA:KFDIA) =  ZXTM1(KIDIA:KFDIA,KLEV,JH)+(ZXTTE(KIDIA:KFDIA,KLEV,JH)*TIME_STEP_LEN)!*PRHO(KIDIA:KFDIA,KLEV)
+  !  PGFL(KIDIA:KFDIA,JO,JY) = ZTMP(KIDIA:KFDIA)
+  !END DO
   
   !** YAEROUT(17-18) : IN-CLOUD & BELOW CLOUD WET DEPOSITION
   
-  DO JN=1,NACTAERO
-    PGFL(KIDIA:KFDIA,KAERO(JN),YAEROUT(17)%MP) = WDEPOUT_IC_2D(KIDIA:KFDIA,KAERO(JN))
-    PGFL(KIDIA:KFDIA,KAERO(JN),YAEROUT(18)%MP) = WDEPOUT_BC_2D(KIDIA:KFDIA,KAERO(JN))
-  END DO
+  !DO JN=1,NACTAERO
+  !  PGFL(KIDIA:KFDIA,KAERO(JN),YAEROUT(17)%MP) = WDEPOUT_IC_2D(KIDIA:KFDIA,KAERO(JN))
+  !  PGFL(KIDIA:KFDIA,KAERO(JN),YAEROUT(18)%MP) = WDEPOUT_BC_2D(KIDIA:KFDIA,KAERO(JN))
+  !END DO
 
   !** YAEROUT(19-20) : 
   
-  PGFL(KIDIA:KFDIA,KLEV,YAEROUT(19)%MP)   = ZXTTE(KIDIA:KFDIA,KLEV,3)      ! tendency SS CS ham after update surface
-  PGFL(KIDIA:KFDIA,KLEV-1,YAEROUT(20)%MP) = ZTENCIH(KIDIA:KFDIA,KLEV,17)   ! tendency SS CS ham before update surface
+  !PGFL(KIDIA:KFDIA,KLEV,YAEROUT(19)%MP)   = ZXTTE(KIDIA:KFDIA,KLEV,3)      ! tendency SS CS ham after update surface
+  !PGFL(KIDIA:KFDIA,KLEV-1,YAEROUT(20)%MP) = ZTENCIH(KIDIA:KFDIA,KLEV,17)   ! tendency SS CS ham before update surface
 
   !** YAEROUT(21) :  height of each level top
   
-  DO JK=1,KLEV
-    PGFL(KIDIA:KFDIA,JK,YAEROUT(21)%MP) = (PGEOH(KIDIA:KFDIA,JK-1)-PGEOH(KIDIA:KFDIA,KLEV))*ZRG
-  END DO
+  !DO JK=1,KLEV
+  !  PGFL(KIDIA:KFDIA,JK,YAEROUT(21)%MP) = (PGEOH(KIDIA:KFDIA,JK-1)-PGEOH(KIDIA:KFDIA,KLEV))*ZRG
+  !END DO
   
   !** YAEROUT(22-26) : Nucleation diagnostics
   
-  PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(22)%MP) = ZOUT_dnuc(KIDIA:KFDIA,1:KLEV,1)  ! NS-mass production kg/s from nucleatiom (limited by amount of SO4)
-  PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(23)%MP) = ZOUT_dnuc(KIDIA:KFDIA,1:KLEV,2)  ! NS-number production rate #/s from nucleatiom (limited by amount of SO4 vs original #/s)
-  PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(24)%MP) = ZOUT_dnuc(KIDIA:KFDIA,1:KLEV,3)  ! original #/s  from H2SO4/H2O nucleatiom
-  PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(25)%MP) = ZOUT_dnuc(KIDIA:KFDIA,1:KLEV,4)  ! original #/s from organic nucleatiom
-  PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(26)%MP) = ZOUT_dnuc(KIDIA:KFDIA,1:KLEV,5)  ! original #/s sum from organic and vehkamäki nucleation schemes
+  !PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(22)%MP) = ZOUT_dnuc(KIDIA:KFDIA,1:KLEV,1)  ! NS-mass production kg/s from nucleatiom (limited by amount of SO4)
+  !PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(23)%MP) = ZOUT_dnuc(KIDIA:KFDIA,1:KLEV,2)  ! NS-number production rate #/s from nucleatiom (limited by amount of SO4 vs original #/s)
+  !PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(24)%MP) = ZOUT_dnuc(KIDIA:KFDIA,1:KLEV,3)  ! original #/s  from H2SO4/H2O nucleatiom
+  !PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(25)%MP) = ZOUT_dnuc(KIDIA:KFDIA,1:KLEV,4)  ! original #/s from organic nucleatiom
+  !PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(26)%MP) = ZOUT_dnuc(KIDIA:KFDIA,1:KLEV,5)  ! original #/s sum from organic and vehkamäki nucleation schemes
 
   !** YAEROUT(27) : M7 GAS MIXING RATIOS at SURFACE
 
-  DO JN=1,SUBM_NGASSPEC
-    PGFL(KIDIA:KFDIA,JN,YAEROUT(27)%MP)=zxtm1(KIDIA:KFDIA,KLEV,ind_oifs_ham%ind_gas_HAM(JN))
-  END DO
+  !DO JN=1,SUBM_NGASSPEC
+  !  PGFL(KIDIA:KFDIA,JN,YAEROUT(27)%MP)=zxtm1(KIDIA:KFDIA,KLEV,ind_oifs_ham%ind_gas_HAM(JN))
+  !END DO
 
   !** YAEROUT(28) :  EMISSIONS
   
@@ -2042,21 +2007,172 @@ IF(.NOT.LIFSMIN  .AND. .NOT.LIFSTRAJ) THEN
 
   !** YAEROUT(29) : SURFACE EMISSIONS MODIFIED BY DRY DEPOSITION
   
-  DO JN=1,NTRAC
-    PGFL(KIDIA:KFDIA,JN,YAEROUT(39)%MP)=ZXTEMS(KIDIA:KFDIA,JN)
+  !DO JN=1,NTRAC
+  !  PGFL(KIDIA:KFDIA,JN,YAEROUT(39)%MP)=ZXTEMS(KIDIA:KFDIA,JN)
+  !END DO
+  
+
+  !** YEAROUT(30) : casve: 3D TAU_390_nm layer optical thickness for MM-PPE
+  !    Note the RRTM-SW specific band ordering:
+  !    3.46, 2.79, 2.33, 2.05, 1.78, 1.46, 1.27, 1.01, 0.70, 0.53, 0.39, 0.30, 0.23, 8.02 [um]
+  PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(30)%MP) = PAER_TAU(KIDIA:KFDIA,1:KLEV,11)
+
+  !*** YEAROUT (31): casve MM-PPE diag: 
+  !**   1 km SO4 and CCN
+  ZTARGET_GZ = 1000.0_JPRB / ZRG   ! = 1000 * g if ZRG = 1/g and PAPHIF is geopotential
+  !SO4_1KM(KIDIA:KFDIA) = 0.0_JPRB
+  !SO4_MASS(KIDIA:KFDIA,1:KLEV) = 0.0_JPRB
+  JO = 4
+  JH = 7
+  DO JN = JO, JH
+    SO4_MASS(KIDIA:KFDIA,1:KLEV) = SO4_MASS(KIDIA:KFDIA,1:KLEV) + ZXTM0(KIDIA:KFDIA,1:KLEV,JN)
   END DO
 
-  !** YAEROUT(30) : --
-  !** YAEROUT(31) : --
-  !** YAEROUT(32) : --
-  !** YAEROUT(33) : --
-  !** YAEROUT(34) : --
-  !** YAEROUT(35) : --
-  !** YAEROUT(36) : --
-  !** YAEROUT(37) : --
-  !** YAEROUT(38) : --
-  !** YAEROUT(39) : --
-  !** YAEROUT(46) 
+  !-----------------------------------------------------------------
+  ! Compute SO4 concentration/mass at approximately 1 km above ground
+  ! using linear interpolation between model full levels.
+  !
+  ! PAPHIF : geopotential/geopotential-height at full levels
+  ! PGEOH  : geopotential at half levels
+  ! KLEV   : surface model level
+  ! ZRG    : 1/g
+  !-----------------------------------------------------------------
+
+  ! Target geopotential difference corresponding to 1000 m AGL
+  ZTARGET_GZ = 1000.0_JPRB / ZRG
+
+  ! Initialize output field
+  SO4_1KM(KIDIA:KFDIA) = 0.0_JPRB
+
+  ! Initialize total SO4 mass/concentration field
+  SO4_MASS(KIDIA:KFDIA,1:KLEV) = 0.0_JPRB
+
+  ! Sum SO4 aerosol modes/species into one SO4 field
+  JO = 4
+  JH = 7
+  DO JN = JO, JH
+    SO4_MASS(KIDIA:KFDIA,1:KLEV) = &
+         SO4_MASS(KIDIA:KFDIA,1:KLEV) + &
+         ZXTM0(KIDIA:KFDIA,1:KLEV,JN)
+  END DO
+
+  ! Loop over horizontal columns
+  DO JL = KIDIA, KFDIA
+
+    ! Search vertical levels for where the profile crosses 1 km AGL
+    DO JK = 1, KLEV-1
+
+      ! Check whether target height lies between levels JK and JK+1
+      IF ( ( PAPHIF(JL,JK)   - PGEOH(JL,KLEV) <= ZTARGET_GZ .AND. &
+             PAPHIF(JL,JK+1) - PGEOH(JL,KLEV) >= ZTARGET_GZ ) .OR. &
+           ( PAPHIF(JL,JK+1) - PGEOH(JL,KLEV) <= ZTARGET_GZ .AND. &
+             PAPHIF(JL,JK)   - PGEOH(JL,KLEV) >= ZTARGET_GZ ) ) THEN
+
+        ! Difference in geopotential between adjacent full levels
+        ZDENOM = PAPHIF(JL,JK+1) - PAPHIF(JL,JK)
+
+        ! Avoid division by zero for degenerate layers
+        IF (ABS(ZDENOM) > 1.0E-12_JPRB) THEN
+
+          ! Linear interpolation weight between levels JK and JK+1
+          W_1KM = ( ZTARGET_GZ - &
+                   (PAPHIF(JL,JK) - PGEOH(JL,KLEV)) ) / ZDENOM
+
+          ! Interpolate SO4 value to exact 1 km AGL position
+          SO4_1KM(JL) = SO4_MASS(JL,JK) + &
+               W_1KM * (SO4_MASS(JL,JK+1) - SO4_MASS(JL,JK))
+
+        ELSE
+
+          ! Fallback if layer thickness is effectively zero
+          SO4_1KM(JL) = SO4_MASS(JL,JK)
+
+        END IF
+
+        ! Exit once the correct layer has been found
+        EXIT
+
+      END IF
+
+    END DO
+  END DO
+
+  ! !***  SO4 & BC surf/1km MM-PPE Diagnostics
+  PGFL(KIDIA:KFDIA,1,YAEROUT(31)%MP) = SO4_MASS(KIDIA:KFDIA,KLEV) ! surf SO4
+  PGFL(KIDIA:KFDIA,2,YAEROUT(31)%MP) = SO4_1KM(KIDIA:KFDIA)
+  !write(2026,*) 'SO4_1KM(KFDIA) = ', SO4_1KM(KFDIA), ' SO4_MASS(KFDIA,KLEV) = ', SO4_MASS(KFDIA,KLEV)
+  JO = 8
+  JH = 11
+  DO JN = JO, JH
+    PGFL(KIDIA:KFDIA,3,YAEROUT(31)%MP) = PGFL(KIDIA:KFDIA,3,YAEROUT(31)%MP) + ZXTM0(KIDIA:KFDIA,KLEV,JN)  ! surf BC
+  END DO
+    
+  !** -- Aerosol Burdens of Species
+  ZTMP(KIDIA:KFDIA)=0.0_JPRB
+  JO = 4
+  JH = 7
+  DO JK = 1, KLEV
+    DO JN = JO, JH
+      PGFL(KIDIA:KFDIA,4,YAEROUT(31)%MP) = PGFL(KIDIA:KFDIA,4,YAEROUT(31)%MP) + ZXTM0(KIDIA:KFDIA,JK,JN)  ! SO4 burden
+    END DO
+  END DO
+
+  ! ---
+  JO = 8
+  JH = 11
+  DO JK = 1, KLEV
+    DO JN = JO, JH
+      PGFL(KIDIA:KFDIA,5,YAEROUT(31)%MP) = PGFL(KIDIA:KFDIA,5,YAEROUT(31)%MP) + ZXTM0(KIDIA:KFDIA,JK,JN)  ! BC burden
+    END DO
+  END DO
+
+  ! ---
+  JO = 12
+  JH = 15
+  DO JK = 1, KLEV
+    DO JN = JO, JH
+      PGFL(KIDIA:KFDIA,6,YAEROUT(31)%MP) = PGFL(KIDIA:KFDIA,6,YAEROUT(31)%MP) + ZXTM0(KIDIA:KFDIA,JK,JN)  ! OC burden
+    END DO
+  END DO
+
+  ! ---
+  JO = 16
+  JH = 17
+  DO JK = 1, KLEV
+    DO JN = JO, JH
+      PGFL(KIDIA:KFDIA,7,YAEROUT(31)%MP) = PGFL(KIDIA:KFDIA,7,YAEROUT(31)%MP) + ZXTM0(KIDIA:KFDIA,JK,JN)  ! SS burden
+    END DO
+  END DO
+
+  ! ---
+  JO = 18
+  JH = 21
+  DO JK = 1, KLEV
+    DO JN = JO, JH
+      PGFL(KIDIA:KFDIA,8,YAEROUT(31)%MP) = PGFL(KIDIA:KFDIA,8,YAEROUT(31)%MP) + ZXTM0(KIDIA:KFDIA,JK,JN)  ! DU burden
+    END DO
+  END DO
+  PGFL(KIDIA:KFDIA,1:4,YAEROUT(20)%MP) = ZTENCIH(KIDIA:KFDIA,KLEV,JO:JH)   ! tendency dust modes before update surface
+  !PGFL(KIDIA:KFDIA,5:8,YAEROUT(20)%MP) = PAERSRC(KIDIA:KFDIA,KLEV,JO:JH)
+
+  !** YAEROUT : --
+  PGFL(KIDIA:KFDIA,9,YAEROUT(31)%MP) = PAEPM25(KIDIA:KFDIA)
+  PGFL(KIDIA:KFDIA,10,YAEROUT(31)%MP) = PAEPM10(KIDIA:KFDIA)
+
+  !** YAEROUT : --
+  PGFL(KIDIA:KFDIA,11,YAEROUT(31)%MP) = PGFL(KIDIA:KFDIA,KTOP,YCDNC%MP9_PH)
+  PGFL(KIDIA:KFDIA,12,YAEROUT(31)%MP) = ZRE_LIQ(KIDIA:KFDIA,KTOP)
+
+  !** YAEROUT : --
+  PGFL(KIDIA:KFDIA,13,YAEROUT(31)%MP) = TAU_MODE_550nm(KIDIA:KFDIA,2)
+  PGFL(KIDIA:KFDIA,14,YAEROUT(31)%MP) = TAU_MODE_550nm(KIDIA:KFDIA,3)
+  PGFL(KIDIA:KFDIA,15,YAEROUT(31)%MP) = TAU_MODE_550nm(KIDIA:KFDIA,4)
+  PGFL(KIDIA:KFDIA,16,YAEROUT(31)%MP) = TAU_MODE_550nm(KIDIA:KFDIA,5)
+  PGFL(KIDIA:KFDIA,17,YAEROUT(31)%MP) = TAU_MODE_550nm(KIDIA:KFDIA,6)
+  PGFL(KIDIA:KFDIA,18,YAEROUT(31)%MP) = TAU_MODE_550nm(KIDIA:KFDIA,7)
+
+
+
   !   !---------------DUST FIELDS DIAGNOSTICS-----------------------
   ! !** YAEROUT(47) : --
   ! !3D Dust DU_AI in KG/M3

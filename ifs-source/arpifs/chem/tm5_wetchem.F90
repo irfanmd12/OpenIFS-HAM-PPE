@@ -198,8 +198,8 @@ DO JL=KIDIA,KFDIA
     ZRW(JL,KSO2O3)=(ZXSO2O3A+ZXSO2O3B)/ZXL*ZPHS4/(1._JPRB+ZPHS4)*ZPHOZONE/&
                 & (1._JPRB+ZPHOZONE)
 
-    ZRW(JL,KSO2HP) = ZRW(JL,KSO2HP) * scale_so2_reactions   !casve: PPE scale for wetchem: S(IV)+H2O2
-    ZRW(JL,KSO2O3) = ZRW(JL,KSO2O3) * scale_so2_reactions   !casve: PPE scale for wetchem: S(IV)+O3
+    ZRW(JL,KSO2HP) = ZRW(JL,KSO2HP) * scale_so2_reactions   !casve: older PPE scale for wetchem rate: S(IV)+H2O2
+    ZRW(JL,KSO2O3) = ZRW(JL,KSO2O3) * scale_so2_reactions   !casve: older PPE scale for wetchem rate: S(IV)+O3
   ENDIF !cloudy
 ENDDO ! JL LOOP
 

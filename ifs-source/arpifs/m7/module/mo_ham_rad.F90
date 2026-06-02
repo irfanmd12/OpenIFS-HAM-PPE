@@ -874,7 +874,7 @@ CONTAINS
        pxtm1,         ppd_hl,                                    &
        aer_tau_sw_vr, aer_piz_sw_vr, aer_cg_sw_vr, aer_tau_lw_vr, rwet_m7, &
        & ldiag_aeropt, kb_diag, ntype_diaf, &
-       & lambda_diag, zaer_tau_diag, zaer_ssa_diag, zaer_asym_diag)
+       & lambda_diag, zaer_tau_diag, zaer_ssa_diag, zaer_asym_diag, tau_modesum_550)
     ! *ham_rad* calculates optical properties for
     !            aerosol distributions from look-up
     !            tables.
@@ -890,7 +890,7 @@ CONTAINS
     ! Declan O'Donnell MPI-MET, Hamburg, 2008
     ! restuctured to loop around the wavelengths and removed allocatable 
     ! arrays to enable running under OpenMP. 
-    !
+    ! Carl Svenhag, add mode-specific 550nm AOD jclass = 23 ?
     ! Method:
     ! -------
     ! To be done!
@@ -948,6 +948,7 @@ CONTAINS
     real(dp),intent(inout) :: zaer_tau_diag(kbdim,klev,kb_diag)
     real(dp),intent(inout) :: zaer_ssa_diag(kbdim,klev,kb_diag)
     real(dp),intent(inout) :: zaer_asym_diag(kbdim,klev,kb_diag)
+    REAL(dp), intent(inout) :: tau_modesum_550(kbdim,nclass)                ! casve: added 550 nm mode-spec diagnostics
 
     REAL(dp) :: sigma_diag(kbdim,klev,kb_diag,nclass),    &
                 omega_diag(kbdim,klev,kb_diag,nclass), &
@@ -987,6 +988,7 @@ CONTAINS
                 ni(kbdim,klev,Nwv_tot,nclass),       &
                 znum(kbdim,klev,nclass)
 
+
     INTEGER :: jlwv                                          ! RRTM-LW band number
     
     !--- Stream:
@@ -1010,7 +1012,7 @@ CONTAINS
     !ni(1:kproma,:,:,:) =0._dp
     !znum(1:kproma,:,:) =0._dp
 
-    zdpg(1:kproma,:)=ppd_hl(1:kproma,:)/grav
+    zdpg(1:kproma,:)=ppd_hl(1:kproma,:)/grav       
 
     DO jclass=1, nclass
        itrac=sizeclass(jclass)%idt_no
@@ -1454,18 +1456,16 @@ CONTAINS
           END IF
        END DO
 
-       !--- Diagnose AOD for requested each mode (nrad) and wavelength (nraddiagwv):
-!#ifdef HAMMOZ
-!       DO jclass=1, nclass
-!          IF(nrad(jclass)>0) THEN
-!             DO jwv=1, kb_diag
-!                IF (nraddiagwv(jwv)>0) THEN
-!                   tau_mode(jclass,jwv)%ptr(1:kproma,:,krow)=zaer_tau_sw_vr(1:kproma,:,jwv,jclass)
-!                END IF
-!             END DO
-!          END IF
-!       END DO
-!#endif
+       !--- casve: Diagnose AOD 550 nm (jwv=23) for all mode:
+       !tau_modesum_550(1:kproma,1:nclass) = 0.0_dp
+
+       
+       DO jclass=1, nclass
+         DO jk=1, klev
+           tau_modesum_550(1:kproma,jclass)= tau_modesum_550(1:kproma,jclass) + zaer_tau_sw_vr(1:kproma,jk,15,jclass)
+         END DO
+       END DO
+
        !--- Calculation of weighted properties and vertical reordering to RRTM structure:
 
        DO jwv=1, kb_diag !ham_ps +Nwv_sw_opt

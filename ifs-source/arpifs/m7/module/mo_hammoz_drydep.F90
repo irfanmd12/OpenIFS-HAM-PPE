@@ -295,7 +295,7 @@ MODULE mo_hammoz_drydep
 #else
   USE mo_ham_drydep,       ONLY: ham_vdaer
 #endif
-  USE PPE_VARS,            ONLY: scale_drydep_ait,scale_drydep_acc,scale_drydep_coa !eehol: add PPE weights
+  USE PPE_VARS,            ONLY: scale_drydep_acc !eehol: add PPE weights
 !! USE mo_moz_diag,          ONLY: moz_drydep_diag   ### to be written
 
   IMPLICIT NONE
@@ -505,7 +505,7 @@ MODULE mo_hammoz_drydep
        imode=trlist%ti(jt)%mode
        SELECT CASE (imode)
        CASE(2)
-          !zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_ait  !casve_2:fixed
+          !zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_ait  !casve
        CASE(5)
           !zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_ait
        CASE(3)
@@ -513,7 +513,7 @@ MODULE mo_hammoz_drydep
        CASE(6)
           zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_acc
        CASE(4)
-          !zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_coa  !casve_2:fixed
+          !zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_coa  !casve
        CASE(7)
           !zvd(1:kproma,jt) = zvd(1:kproma,jt) * scale_drydep_coa
        END SELECT

@@ -236,6 +236,7 @@ LOGICAL            :: LLDUST(KLON,12), LLPDUSTS(KLON)
 REAL(KIND=JPHOOK)  :: ZHOOK_HANDLE
 LOGICAL            :: TEGEN
 CHARACTER(LEN=45)  :: CLAERWND(0:3)
+REAL(KIND=JPRB)    :: umin2_eff(KLON)
 !----------------------------------------------------------------
 ! SOIL CARACTERISTICS:
 ! ZOBLER texture classes:
@@ -877,6 +878,7 @@ DUSTOPT: If (NDDUST==8) then
     ! reset flux masses 
     flux_ai(KIDIA:KFDIA) = 0. 
     flux_ci(KIDIA:KFDIA) = 0. 
+    umin2_eff(KIDIA:KFDIA)= 0. !casve: zero the scaled factor
 
     DO JL = KIDIA,KFDIA
 
@@ -903,7 +905,8 @@ DUSTOPT: If (NDDUST==8) then
             ustar = (vKarman * PWIND(JL)*100._JPRB) / ( log( ZZ / Z0(JL) ) ) ! cm/s
          ENDIF
 
-         IF( Ustar > 0 .AND. (Ustar > umin2(JL) / c_eff(JL)) ) THEN
+         umin2_eff(JL) = scale_emi_du * umin2(JL)
+         IF( Ustar > 0 .AND. (Ustar > umin2_eff(JL) / c_eff(JL)) ) THEN
 
             !>>> TvN 
             rho_air = SP(JL)/PTL(JL)*airfac ! g/cm3
@@ -931,7 +934,7 @@ DUSTOPT: If (NDDUST==8) then
             dp = Dmin
             DO WHILE( dp <= Dmax+1E-5)
                kk    = kk+1
-               uthp  = uth(kk) * umin2(JL) / umin * u1fac !reduce saltation threshold for cultivated soils
+               uthp  = uth(kk) * umin2_eff(JL) / umin * u1fac !reduce saltation threshold for cultivated soils
                !>>> TvN
                ! Include correction factor for variable air density
                uthp = uthp * airdens_ratio2
@@ -1754,11 +1757,11 @@ END IF DUSTOPT
 !!$    ENDIF
 !!$  ENDDO
 
-!eehol: add PPE weights
-emis_number(mode_aci)%d3(KIDIA:KFDIA,KLEV,1) = scale_emi_du*emis_number(mode_aci)%d3(KIDIA:KFDIA,KLEV,1)
-emis_mass(mode_aci)%d3(KIDIA:KFDIA,KLEV,1)   = scale_emi_du*emis_mass(mode_aci)%d3(KIDIA:KFDIA,KLEV,1)
-emis_number(mode_coi)%d3(KIDIA:KFDIA,KLEV,1) = scale_emi_du*emis_number(mode_coi)%d3(KIDIA:KFDIA,KLEV,1)
-emis_mass(mode_coi)%d3(KIDIA:KFDIA,KLEV,1)   = scale_emi_du*emis_mass(mode_coi)%d3(KIDIA:KFDIA,KLEV,1)
+!eehol: add old PPE weights
+!emis_number(mode_aci)%d3(KIDIA:KFDIA,KLEV,1) = scale_emi_du*emis_number(mode_aci)%d3(KIDIA:KFDIA,KLEV,1)
+!emis_mass(mode_aci)%d3(KIDIA:KFDIA,KLEV,1)   = scale_emi_du*emis_mass(mode_aci)%d3(KIDIA:KFDIA,KLEV,1)
+!emis_number(mode_coi)%d3(KIDIA:KFDIA,KLEV,1) = scale_emi_du*emis_number(mode_coi)%d3(KIDIA:KFDIA,KLEV,1)
+!emis_mass(mode_coi)%d3(KIDIA:KFDIA,KLEV,1)   = scale_emi_du*emis_mass(mode_coi)%d3(KIDIA:KFDIA,KLEV,1)
 
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('TM5M7_SRC_DUST',1,ZHOOK_HANDLE)

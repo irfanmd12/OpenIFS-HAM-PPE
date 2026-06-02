@@ -217,7 +217,7 @@ MODULE mo_ham_m7_emi_seasalt
         !USE mo_ham_species,  ONLY: id_ss
         !USE mo_memory_g3b,   ONLY: slf, alake, seaice
         !USE mo_vphysc,       ONLY: vphysc
-      
+        USE PPE_vars,        ONLY: scale_ss_expo
         IMPLICIT NONE
       
         !--- Parameters:
@@ -322,7 +322,7 @@ MODULE mo_ham_m7_emi_seasalt
       p2 = 1._dp + 0.057_dp*rm(m)**3.45_dp
       p3 = 10**(1.607_dp*EXP(-bmn(m)**2)) 
 
-      fi(1:kproma,m) = p1*p2*p3*dr*wind10m(1:kproma)**ppww
+      fi(1:kproma,m) = p1*p2*p3*dr*wind10m(1:kproma)**(ppww*scale_ss_expo)
    END IF
 #endif
            ! SST correction according to Sofiev et al 2011

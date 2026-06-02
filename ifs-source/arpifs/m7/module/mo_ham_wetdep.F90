@@ -149,7 +149,6 @@ MODULE mo_ham_wetdep
   USE mo_ham_m7ctl,     ONLY: cmedr2mmedr
   USE mo_ham,           ONLY: nham_subm, HAM_M7
 
-  USE PPE_VARS,         ONLY: scale_wetdep_bc !eehol: add PPE weight
   !--- arguments
   INTEGER, INTENT(in) :: kproma         ! geographic block number of locations
   INTEGER, INTENT(in) :: kbdim          ! geographic block maximum number of locations
@@ -488,15 +487,6 @@ MODULE mo_ham_wetdep
      ztmp1(1:kproma,:)    = pxtp10(1:kproma,:,kt)*pclc(1:kproma,:)*zxtfrac_cols(1:kproma,:)*pdpg(1:kproma,:)/ztmst
      zdxtcols(1:kproma,:) = MERGE(ztmp1(1:kproma,:), 0._dp, ll1(1:kproma,:))
      !<<SF #458 (replacing where statements)
-
-     !eehol: add PPE weights
-     zdxtcol(1:kproma,:) = zdxtcol(1:kproma,:) * scale_wetdep_bc
-     zdxtcolr(1:kproma,:) = zdxtcolr(1:kproma,:) * scale_wetdep_bc
-     zdxtcols(1:kproma,:) = zdxtcols(1:kproma,:) * scale_wetdep_bc
-
-     !casve: Move to after PPE
-     zxtp10(1:kproma,:) = zxtp10(1:kproma,:) - zdxtcol(1:kproma,:)
-     zdxtcol(1:kproma,:) = zdxtcol(1:kproma,:)*pdpg(1:kproma,:)/ztmst
 
      DO jk=ktop,klev
 

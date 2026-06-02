@@ -83,7 +83,7 @@ USE TM5_PHOTOLYSIS , ONLY : NPHOTO,&
    & JN2O5 ,JACH2O,JBCH2O,JMEPE ,JANO3 ,JBNO3 ,JPANA, JORGN ,J45   ,J74   ,&
    & JROOH ,JO2   ,JISPD ,JA_ACET,JB_ACET  
 
-USE PPE_VARS, ONLY: scale_so2_reactions !eehol: add PPE weights
+USE PPE_VARS, ONLY: scale_so2_reactions, scale_dms_reactions !casve: add MM-PPE weights
 
 IMPLICIT NONE
 
@@ -650,19 +650,21 @@ ZDT2=PDT*PDT
                ! PY(JL,IACET)=PY0(JL,IACET)/(1.+ZXLACET*PDT)       
 
 
-               ! gas phase sulfur   & ammonia
-
-               ZQDMS1=PRR(JL,KDMSOHA)*PY(JL,IOH)+PRR(JL,KDMSNO3)*PY(JL,INO3)
-               ZQDMS2 = PRR(JL,KDMSOHB)*PY(JL,IOH)*scale_so2_reactions      !casve_2: new PPE scale
-               ZQDMS=ZQDMS1+ZQDMS2
-               PY(JL,IDMS)=PY0(JL,IDMS)/(1._JPRB+ZQDMS*PDT)
-               ZPSO2=PY(JL,IDMS)*(ZQDMS1+0.75_JPRB*ZQDMS2)
-               ZPMSA=PY(JL,IDMS)*0.25_JPRB*ZQDMS2
-               ZQSO2=PRR(JL,KSO2OH)*PY(JL,IOH)*scale_so2_reactions 	    !casve_2: new PPE scale for SO2 rate
-               ZQSO2D=ZQSO2 + PVD(JL,ISO2)
-               PY(JL,ISO2)=(PY0(JL,ISO2)+ZPSO2*PDT) /(1._JPRB+ZQSO2D*PDT)  !ZQSO2d includes deposition
-               PY(JL,IMSA)=(PY0(JL,IMSA)+ZPMSA*PDT) /(1._JPRB+PVD(JL,IMSA)*PDT)  
-               PY(JL,ISO4)=(PY0(JL,ISO4)+ZQSO2*PY(JL,ISO2)*PDT) /(1._JPRB + PVD(JL,ISO4)*PDT)   
+               ! gas phase sulfur & ammonia
+               ! Rate-based perturbations:
+               !   scale_dms_reactions : DMS + OH / NO3 oxidation rates
+               !   scale_so2_reactions : SO2 + OH -> SO4 rate
+               ZQDMS1 = scale_dms_reactions * ( PRR(JL,KDMSOHA)*PY(JL,IOH) + PRR(JL,KDMSNO3)*PY(JL,INO3) )
+               ZQDMS2 = scale_dms_reactions * ( PRR(JL,KDMSOHB)*PY(JL,IOH) )
+	       ZQDMS  = ZQDMS1 + ZQDMS2
+	       PY(JL,IDMS) = PY0(JL,IDMS)/(1._JPRB+ZQDMS*PDT)
+	       ZPSO2 = PY(JL,IDMS)*(ZQDMS1 + 0.75_JPRB*ZQDMS2)
+	       ZPMSA = PY(JL,IDMS)*0.25_JPRB*ZQDMS2
+               ZQSO2  = scale_so2_reactions * PRR(JL,KSO2OH) * PY(JL,IOH) ! add so2 ppe scale
+	       ZQSO2D = ZQSO2 + PVD(JL,ISO2)
+	       PY(JL,ISO2) = (PY0(JL,ISO2)+ZPSO2*PDT)/(1._JPRB+ZQSO2D*PDT)
+	       PY(JL,ISO4) = (PY0(JL,ISO4)+ZQSO2*PY(JL,ISO2)*PDT) / &    ! MOZ-like SO2->SO4 perturbation:
+               	       (1._JPRB+PVD(JL,ISO4)*PDT)
 
                ! VH/FD include dry dep for no3_a? (should be copy of so4)
                PY(JL,INO3_A)=PY0(JL,INO3_A) /(1._JPRB+PVD(JL,INO3_A)*PDT) 

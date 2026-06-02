@@ -104,30 +104,41 @@ INTEGER(KIND=JPIM), POINTER :: NAERCONF, NXT3DAER, NINIDAY, NBCOPTP,&
 REAL(KIND=JPRB), POINTER :: RAERDUB, RDDUAER(:), RFCTDUR, RFCTSSR, RLATVOL,&
  & RLONVOL, RSUCV1, RSUCV2, RAERDUST_REBOUND, &
  & RAERVOLC(:,:), RAERVOLE(:,:), RVOLERUZ(:), DCAL, &
- & scale_nuc_ft, & !eehol: add PPE weights
- & scale_emi_cmr_ff, &
- & scale_emi_cmr_bb, &
- & scale_emi_cmr_bf, &
- & scale_emi_ff, &
- & scale_emi_bb, &
- & scale_emi_bf, &
- & scale_emi_dms, &
- & scale_emi_ssa, &
- & scale_emi_so2, &
- & scale_emi_du, &    
- & scale_drydep_ait, &
- & scale_drydep_acc, &
- & scale_drydep_coa, &
- & scale_wetdep_ic, &
- & scale_wetdep_bc, &
- & bc_rad_ni, &
- & du_rad_ni, &
- & scale_so4_coating, &
- & scale_kappa_ss, &  
- & scale_kappa_so4, & 
- & pH_pert, &          
- & scale_so2_reactions, & 
- & scale_vertical_velocity 
+ &	scale_emi_so2		,	&
+ &	scale_emi_ant_bc	,	&
+ &	scale_emi_bb_bc		,	&
+ &	scale_emi_bb_oc		,	&
+ &	scale_emi_dms		,	&
+ &	scale_emi_ssa		,	&
+ &	scale_emi_ssc		,	&
+ &	scale_emi_du		,	&
+ &	scale_emi_cmr_ff	,	&
+ &	scale_emi_cmr_bb	,	&
+ &	bc_rad_ni		,	&
+ &	oc_rad_ni		,	&
+ &	du_rad_ni		,	&
+ &	scale_wetdep_ic		,	&
+ &	scale_drydep_acc	,	&
+ &	scale_kappa_so4		,	&
+ &	scale_so4_coating	,	&
+ &	scale_ss_expo		,	&
+ &	scale_nuc_ft		,	&
+ &	scale_so2_reactions	,	&
+ &	scale_dms_reactions	,	&
+ &	scale_vertical_velocity	,	&
+ &	ppe_RCL_INHOMOGAUT	,	&
+ &	ppe_RSNOWLIN1		,	&
+ &	ppe_RVICE		,	&
+ &	ppe_RHCRIT_SFC		,	&
+ &	ppe_RHCRIT_ALOFT	,	&
+ &	ppe_ENT_DEEP		,	&
+ &	ppe_ENT_SHALLOW		,	&
+ &	ppe_RPRCON		,	&
+ &	ppe_RCLOUD_FRAC_STD	,	&
+ &	ppe_PRANDTL		,	&
+ &	ppe_scale_NACT
+
+ 
 
 TYPE(TYPE_AERO_DESC), POINTER :: YAERO_DESC(:)
 
@@ -252,31 +263,41 @@ NINTERPT  => YDEAERVOL%NINTERPT
 RAERVOLC  => YDEAERVOL%RAERVOLC
 RAERVOLE  => YDEAERVOL%RAERVOLE
 RVOLERUZ  => YDEAERVOL%RVOLERUZ
-!eehol: add PPE Weights
-scale_nuc_ft        => YDEAERATM%scale_nuc_ft
-scale_emi_cmr_ff    => YDEAERATM%scale_emi_cmr_ff
-scale_emi_cmr_bb    => YDEAERATM%scale_emi_cmr_bb
-scale_emi_cmr_bf    => YDEAERATM%scale_emi_cmr_bf
-scale_emi_ff        => YDEAERATM%scale_emi_ff
-scale_emi_bb        => YDEAERATM%scale_emi_bb 
-scale_emi_bf        => YDEAERATM%scale_emi_bf
-scale_emi_dms       => YDEAERATM%scale_emi_dms
-scale_emi_ssa       => YDEAERATM%scale_emi_ssa
-scale_emi_so2       => YDEAERATM%scale_emi_so2
-scale_emi_du        => YDEAERATM%scale_emi_du
-scale_drydep_ait    => YDEAERATM%scale_drydep_ait
-scale_drydep_acc    => YDEAERATM%scale_drydep_acc
-scale_drydep_coa    => YDEAERATM%scale_drydep_coa
-scale_wetdep_ic     => YDEAERATM%scale_wetdep_ic
-scale_wetdep_bc     => YDEAERATM%scale_wetdep_bc
-bc_rad_ni           => YDEAERATM%bc_rad_ni
-du_rad_ni           => YDEAERATM%du_rad_ni
-scale_so4_coating   => YDEAERATM%scale_so4_coating
-scale_kappa_ss      => YDEAERATM%scale_kappa_ss
-scale_kappa_so4     => YDEAERATM%scale_kappa_so4
-pH_pert             => YDEAERATM%pH_pert  
-scale_so2_reactions => YDEAERATM%scale_so2_reactions
-scale_vertical_velocity   => YDEAERATM%scale_vertical_velocity
+!casve: add PPE Weights
+scale_emi_so2		=>	YDEAERATM%scale_emi_so2
+scale_emi_ant_bc	=>	YDEAERATM%scale_emi_ant_bc
+scale_emi_bb_bc		=>	YDEAERATM%scale_emi_bb_bc
+scale_emi_bb_oc		=>	YDEAERATM%scale_emi_bb_oc
+scale_emi_dms		=>	YDEAERATM%scale_emi_dms
+scale_emi_ssa		=>	YDEAERATM%scale_emi_ssa
+scale_emi_ssc		=>	YDEAERATM%scale_emi_ssc
+scale_emi_du		=>	YDEAERATM%scale_emi_du
+scale_emi_cmr_ff	=>	YDEAERATM%scale_emi_cmr_ff
+scale_emi_cmr_bb	=>	YDEAERATM%scale_emi_cmr_bb
+bc_rad_ni		=>	YDEAERATM%bc_rad_ni
+oc_rad_ni		=>	YDEAERATM%oc_rad_ni
+du_rad_ni		=>	YDEAERATM%du_rad_ni
+scale_wetdep_ic		=>	YDEAERATM%scale_wetdep_ic
+scale_drydep_acc	=>	YDEAERATM%scale_drydep_acc
+scale_kappa_so4		=>	YDEAERATM%scale_kappa_so4
+scale_so4_coating	=>	YDEAERATM%scale_so4_coating
+scale_ss_expo		=>	YDEAERATM%scale_ss_expo
+scale_nuc_ft		=>	YDEAERATM%scale_nuc_ft
+scale_so2_reactions	=>	YDEAERATM%scale_so2_reactions
+scale_dms_reactions	=>	YDEAERATM%scale_dms_reactions
+scale_vertical_velocity	=>	YDEAERATM%scale_vertical_velocity
+ppe_RCL_INHOMOGAUT	=>	YDEAERATM%ppe_RCL_INHOMOGAUT
+ppe_RSNOWLIN1		=>	YDEAERATM%ppe_RSNOWLIN1
+ppe_RVICE		=>	YDEAERATM%ppe_RVICE
+ppe_RHCRIT_SFC		=>	YDEAERATM%ppe_RHCRIT_SFC
+ppe_RHCRIT_ALOFT	=>	YDEAERATM%ppe_RHCRIT_ALOFT
+ppe_ENT_DEEP		=>	YDEAERATM%ppe_ENT_DEEP
+ppe_ENT_SHALLOW		=>	YDEAERATM%ppe_ENT_SHALLOW
+ppe_RPRCON		=>	YDEAERATM%ppe_RPRCON
+ppe_RCLOUD_FRAC_STD	=>	YDEAERATM%ppe_RCLOUD_FRAC_STD
+ppe_PRANDTL		=>	YDEAERATM%ppe_PRANDTL
+ppe_scale_NACT		=>	YDEAERATM%ppe_scale_NACT
+
 !      ----------------------------------------------------------------
 
 !*       1.       DEFAULT VALUES OF PARAMETERS
@@ -399,31 +420,42 @@ IF (NAERO == 0) THEN
   RAERVOLE(:,:)=0._JPRB
   RVOLERUZ(:)= 1._JPRB
 
-  !eehol: add PPE weights
-  scale_nuc_ft        =1._JPRB
-  scale_emi_cmr_ff    =1._JPRB
-  scale_emi_cmr_bb    =1._JPRB
-  scale_emi_cmr_bf    =1._JPRB
-  scale_emi_ff        =1._JPRB
-  scale_emi_bb        =1._JPRB
-  scale_emi_bf        =1._JPRB
-  scale_emi_dms       =1._JPRB
-  scale_emi_ssa       =1._JPRB
-  scale_emi_so2       =1._JPRB
-  scale_emi_du        =1._JPRB
-  scale_drydep_ait    =1._JPRB
-  scale_drydep_acc    =1._JPRB
-  scale_drydep_coa    =1._JPRB
-  scale_wetdep_ic     =1._JPRB
-  scale_wetdep_bc     =1._JPRB
-  bc_rad_ni           =1._JPRB
-  du_rad_ni           =1._JPRB
-  scale_so4_coating   =1._JPRB
-  scale_kappa_ss      =1._JPRB
-  scale_kappa_so4     =1._JPRB
-  pH_pert             =1._JPRB
-  scale_so2_reactions =1._JPRB
-  scale_vertical_velocity=1._JPRB
+  !casve: add PPE weights
+  scale_emi_so2	=1._JPRB
+  scale_emi_ant_bc	=1._JPRB
+  scale_emi_bb_bc	=1._JPRB
+  scale_emi_bb_oc	=1._JPRB
+  scale_emi_dms	=1._JPRB
+  scale_emi_ssa	=1._JPRB
+  scale_emi_ssc	=1._JPRB
+  scale_emi_du	=1._JPRB
+  scale_emi_cmr_ff	=1._JPRB
+  scale_emi_cmr_bb	=1._JPRB
+  bc_rad_ni	=1._JPRB
+  oc_rad_ni	=1._JPRB
+  du_rad_ni	=1._JPRB
+  scale_wetdep_ic	=1._JPRB
+  scale_drydep_acc	=1._JPRB
+  scale_kappa_so4	=1._JPRB
+  scale_so4_coating	=1._JPRB
+  scale_ss_expo	=1._JPRB
+  scale_nuc_ft	=1._JPRB
+  scale_so2_reactions	=1._JPRB
+  scale_dms_reactions	=1._JPRB
+  scale_vertical_velocity	=1._JPRB
+  ppe_RCL_INHOMOGAUT	=1._JPRB
+  ppe_RSNOWLIN1	=1._JPRB
+  ppe_RVICE	=1._JPRB
+  ppe_RHCRIT_SFC	=1._JPRB
+  ppe_RHCRIT_ALOFT	=1._JPRB
+  ppe_ENT_DEEP	=1._JPRB
+  ppe_ENT_SHALLOW	=1._JPRB
+  ppe_RPRCON	=1._JPRB
+  ppe_RCLOUD_FRAC_STD	=1._JPRB
+  ppe_PRANDTL	=1._JPRB
+  ppe_scale_NACT	=1._JPRB
+
+
 
   LAERINIT = .FALSE.
   NAERWND = 0
@@ -488,30 +520,42 @@ ELSE
   LDRYDEPVEL_DYN=.FALSE.
 
   !eehol: add PPE weights
-  scale_nuc_ft        =1._JPRB
-  scale_emi_cmr_ff    =1._JPRB
-  scale_emi_cmr_bb    =1._JPRB
-  scale_emi_cmr_bf    =1._JPRB
-  scale_emi_ff        =1._JPRB
-  scale_emi_bb        =1._JPRB
-  scale_emi_bf        =1._JPRB
-  scale_emi_dms       =1._JPRB
-  scale_emi_ssa       =1._JPRB
-  scale_emi_so2       =1._JPRB
-  scale_emi_du        =1._JPRB
-  scale_drydep_ait    =1._JPRB
-  scale_drydep_acc    =1._JPRB
-  scale_drydep_coa    =1._JPRB
-  scale_wetdep_ic     =1._JPRB
-  scale_wetdep_bc     =1._JPRB
-  bc_rad_ni           =1._JPRB
-  du_rad_ni           =1._JPRB
-  scale_so4_coating   =1._JPRB
-  scale_kappa_ss      =1._JPRB
-  scale_kappa_so4     =1._JPRB
-  pH_pert             =1._JPRB
-  scale_so2_reactions =1._JPRB
-  scale_vertical_velocity=1._JPRB
+  scale_emi_so2	=1._JPRB
+  scale_emi_ant_bc	=1._JPRB
+  scale_emi_bb_bc	=1._JPRB
+  scale_emi_bb_oc	=1._JPRB
+  scale_emi_dms	=1._JPRB
+  scale_emi_ssa	=1._JPRB
+  scale_emi_ssc	=1._JPRB
+  scale_emi_du	=1._JPRB
+  scale_emi_cmr_ff	=1._JPRB
+  scale_emi_cmr_bb	=1._JPRB
+  bc_rad_ni	=1._JPRB
+  oc_rad_ni	=1._JPRB
+  du_rad_ni	=1._JPRB
+  scale_wetdep_ic	=1._JPRB
+  scale_drydep_acc	=1._JPRB
+  scale_kappa_so4	=1._JPRB
+  scale_so4_coating	=1._JPRB
+  scale_ss_expo	=1._JPRB
+  scale_nuc_ft	=1._JPRB
+  scale_so2_reactions	=1._JPRB
+  scale_dms_reactions	=1._JPRB
+  scale_vertical_velocity	=1._JPRB
+  ppe_RCL_INHOMOGAUT	=1._JPRB
+  ppe_RSNOWLIN1	=1._JPRB
+  ppe_RVICE	=1._JPRB
+  ppe_RHCRIT_SFC	=1._JPRB
+  ppe_RHCRIT_ALOFT	=1._JPRB
+  ppe_ENT_DEEP	=1._JPRB
+  ppe_ENT_SHALLOW	=1._JPRB
+  ppe_RPRCON	=1._JPRB
+  ppe_RCLOUD_FRAC_STD	=1._JPRB
+  ppe_PRANDTL	=1._JPRB
+  ppe_scale_NACT	=1._JPRB
+
+
+
 
   REPSCAER=1.E-20_JPRB ! minimum value for AOD
 
@@ -639,31 +683,41 @@ ELSE
   RAERVOLE(:,:)=0._JPRB
   RVOLERUZ(:)= 1._JPRB
 
-  !eehol: add PPE weights
-  scale_nuc_ft        =1._JPRB
-  scale_emi_cmr_ff    =1._JPRB
-  scale_emi_cmr_bb    =1._JPRB
-  scale_emi_cmr_bf    =1._JPRB
-  scale_emi_ff        =1._JPRB
-  scale_emi_bb        =1._JPRB
-  scale_emi_bf        =1._JPRB
-  scale_emi_dms       =1._JPRB
-  scale_emi_ssa       =1._JPRB
-  scale_emi_so2       =1._JPRB
-  scale_emi_du        =1._JPRB
-  scale_drydep_ait    =1._JPRB
-  scale_drydep_acc    =1._JPRB
-  scale_drydep_coa    =1._JPRB
-  scale_wetdep_ic     =1._JPRB
-  scale_wetdep_bc     =1._JPRB
-  bc_rad_ni           =1._JPRB
-  du_rad_ni           =1._JPRB
-  scale_so4_coating   =1._JPRB
-  scale_kappa_ss      =1._JPRB
-  scale_kappa_so4     =1._JPRB
-  pH_pert             =1._JPRB
-  scale_so2_reactions =1._JPRB
-  scale_vertical_velocity=1._JPRB
+  !casve: add PPE weights
+  scale_emi_so2	=1._JPRB
+  scale_emi_ant_bc	=1._JPRB
+  scale_emi_bb_bc	=1._JPRB
+  scale_emi_bb_oc	=1._JPRB
+  scale_emi_dms	=1._JPRB
+  scale_emi_ssa	=1._JPRB
+  scale_emi_ssc	=1._JPRB
+  scale_emi_du	=1._JPRB
+  scale_emi_cmr_ff	=1._JPRB
+  scale_emi_cmr_bb	=1._JPRB
+  bc_rad_ni	=1._JPRB
+  oc_rad_ni	=1._JPRB
+  du_rad_ni	=1._JPRB
+  scale_wetdep_ic	=1._JPRB
+  scale_drydep_acc	=1._JPRB
+  scale_kappa_so4	=1._JPRB
+  scale_so4_coating	=1._JPRB
+  scale_ss_expo	=1._JPRB
+  scale_nuc_ft	=1._JPRB
+  scale_so2_reactions	=1._JPRB
+  scale_dms_reactions	=1._JPRB
+  scale_vertical_velocity	=1._JPRB
+  ppe_RCL_INHOMOGAUT	=1._JPRB
+  ppe_RSNOWLIN1	=1._JPRB
+  ppe_RVICE	=1._JPRB
+  ppe_RHCRIT_SFC	=1._JPRB
+  ppe_RHCRIT_ALOFT	=1._JPRB
+  ppe_ENT_DEEP	=1._JPRB
+  ppe_ENT_SHALLOW	=1._JPRB
+  ppe_RPRCON	=1._JPRB
+  ppe_RCLOUD_FRAC_STD	=1._JPRB
+  ppe_PRANDTL	=1._JPRB
+  ppe_scale_NACT	=1._JPRB
+
 
   ! LAERINIT =.FALSE. -> RCHG FIXME (is this needed)
 
@@ -1095,57 +1149,77 @@ IF (NACTAERO > 0) THEN
    & LAERDIAG1,LAERDIAG2
 
   WRITE(UNIT=NULOUT,FMT='('' RSSFLX= '',9E10.3)') RSSFLX
-  WRITE(UNIT=NULOUT,FMT='('' scale_nuc_ft        = '',E10.3)') scale_nuc_ft        
-  WRITE(UNIT=NULOUT,FMT='('' scale_emi_cmr_ff    = '',E10.3)') scale_emi_cmr_ff    
-  WRITE(UNIT=NULOUT,FMT='('' scale_emi_cmr_bb    = '',E10.3)') scale_emi_cmr_bb    
-  WRITE(UNIT=NULOUT,FMT='('' scale_emi_cmr_bf    = '',E10.3)') scale_emi_cmr_bf    
-  WRITE(UNIT=NULOUT,FMT='('' scale_emi_ff        = '',E10.3)') scale_emi_ff        
-  WRITE(UNIT=NULOUT,FMT='('' scale_emi_bb        = '',E10.3)') scale_emi_bb        
-  WRITE(UNIT=NULOUT,FMT='('' scale_emi_bf        = '',E10.3)') scale_emi_bf        
-  WRITE(UNIT=NULOUT,FMT='('' scale_emi_dms       = '',E10.3)') scale_emi_dms       
-  WRITE(UNIT=NULOUT,FMT='('' scale_emi_ssa       = '',E10.3)') scale_emi_ssa       
-  WRITE(UNIT=NULOUT,FMT='('' scale_emi_so2       = '',E10.3)') scale_emi_so2       
-  WRITE(UNIT=NULOUT,FMT='('' scale_emi_du        = '',E10.3)') scale_emi_du        
-  WRITE(UNIT=NULOUT,FMT='('' scale_drydep_ait    = '',E10.3)') scale_drydep_ait    
-  WRITE(UNIT=NULOUT,FMT='('' scale_drydep_acc    = '',E10.3)') scale_drydep_acc    
-  WRITE(UNIT=NULOUT,FMT='('' scale_drydep_coa    = '',E10.3)') scale_drydep_coa    
-  WRITE(UNIT=NULOUT,FMT='('' scale_wetdep_ic     = '',E10.3)') scale_wetdep_ic     
-  WRITE(UNIT=NULOUT,FMT='('' scale_wetdep_bc     = '',E10.3)') scale_wetdep_bc     
-  WRITE(UNIT=NULOUT,FMT='('' bc_rad_ni           = '',E10.3)') bc_rad_ni           
-  WRITE(UNIT=NULOUT,FMT='('' du_rad_ni           = '',E10.3)') du_rad_ni           
-  WRITE(UNIT=NULOUT,FMT='('' scale_so4_coating   = '',E10.3)') scale_so4_coating   
-  WRITE(UNIT=NULOUT,FMT='('' scale_kappa_ss      = '',E10.3)') scale_kappa_ss      
-  WRITE(UNIT=NULOUT,FMT='('' scale_kappa_so4     = '',E10.3)') scale_kappa_so4     
-  WRITE(UNIT=NULOUT,FMT='('' pH_pert             = '',E10.3)') pH_pert             
-  WRITE(UNIT=NULOUT,FMT='('' scale_so2_reactions = '',E10.3)') scale_so2_reactions 
-  WRITE(UNIT=NULOUT,FMT='('' scale_vertical_velocity= '',E10.3)') scale_vertical_velocity
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_so2	= '',E10.3)')  	scale_emi_so2
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_ant_bc	= '',E10.3)')  	scale_emi_ant_bc
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_bb_bc	= '',E10.3)')  	scale_emi_bb_bc
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_bb_oc	= '',E10.3)')  	scale_emi_bb_oc
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_dms	= '',E10.3)')  	scale_emi_dms
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_ssa	= '',E10.3)')  	scale_emi_ssa
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_ssc	= '',E10.3)')  	scale_emi_ssc
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_du	= '',E10.3)')  	scale_emi_du
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_cmr_ff	= '',E10.3)')  	scale_emi_cmr_ff
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_cmr_bb	= '',E10.3)')  	scale_emi_cmr_bb
+  WRITE(UNIT=NULOUT,FMT='(''	bc_rad_ni	= '',E10.3)')  	bc_rad_ni
+  WRITE(UNIT=NULOUT,FMT='(''	oc_rad_ni	= '',E10.3)')  	oc_rad_ni
+  WRITE(UNIT=NULOUT,FMT='(''	du_rad_ni	= '',E10.3)')  	du_rad_ni
+  WRITE(UNIT=NULOUT,FMT='(''	scale_wetdep_ic	= '',E10.3)')  	scale_wetdep_ic
+  WRITE(UNIT=NULOUT,FMT='(''	scale_drydep_acc	= '',E10.3)')  	scale_drydep_acc
+  WRITE(UNIT=NULOUT,FMT='(''	scale_kappa_so4	= '',E10.3)')  	scale_kappa_so4
+  WRITE(UNIT=NULOUT,FMT='(''	scale_so4_coating	= '',E10.3)')  	scale_so4_coating
+  WRITE(UNIT=NULOUT,FMT='(''	scale_ss_expo	= '',E10.3)')  	scale_ss_expo
+  WRITE(UNIT=NULOUT,FMT='(''	scale_nuc_ft	= '',E10.3)')  	scale_nuc_ft
+  WRITE(UNIT=NULOUT,FMT='(''	scale_so2_reactions	= '',E10.3)')  	scale_so2_reactions
+  WRITE(UNIT=NULOUT,FMT='(''	scale_dms_reactions	= '',E10.3)')  	scale_dms_reactions
+  WRITE(UNIT=NULOUT,FMT='(''	scale_vertical_velocity	= '',E10.3)')  	scale_vertical_velocity
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_RCL_INHOMOGAUT	= '',E10.3)')  	ppe_RCL_INHOMOGAUT
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_RSNOWLIN1	= '',E10.3)')  	ppe_RSNOWLIN1
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_RVICE	= '',E10.3)')  	ppe_RVICE
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_RHCRIT_SFC	= '',E10.3)')  	ppe_RHCRIT_SFC
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_RHCRIT_ALOFT	= '',E10.3)')  	ppe_RHCRIT_ALOFT
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_ENT_DEEP	= '',E10.3)')  	ppe_ENT_DEEP
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_ENT_SHALLOW	= '',E10.3)')  	ppe_ENT_SHALLOW
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_RPRCON	= '',E10.3)')  	ppe_RPRCON
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_RCLOUD_FRAC_STD	= '',E10.3)')  	ppe_RCLOUD_FRAC_STD
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_PRANDTL	= '',E10.3)')  	ppe_PRANDTL
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_scale_NACT	= '',E10.3)')  	ppe_scale_NACT
+
   WRITE(UNIT=NULOUT,FMT='('' NAERWND= '',I1,'' RFCTSS= '',F4.1,'' RFCTDU= '',F4.1,2X,A45)') &
    & NAERWND, RFCTSS, RFCTDU, CLAERWND(NAERWND)
   WRITE(UNIT=NULOUT,FMT='('' RAERDUB= '',E10.3)') RAERDUB
-  WRITE(UNIT=NULOUT,FMT='('' scale_nuc_ft        = '',E10.3)') scale_nuc_ft        
-  WRITE(UNIT=NULOUT,FMT='('' scale_emi_cmr_ff    = '',E10.3)') scale_emi_cmr_ff    
-  WRITE(UNIT=NULOUT,FMT='('' scale_emi_cmr_bb    = '',E10.3)') scale_emi_cmr_bb    
-  WRITE(UNIT=NULOUT,FMT='('' scale_emi_cmr_bf    = '',E10.3)') scale_emi_cmr_bf    
-  WRITE(UNIT=NULOUT,FMT='('' scale_emi_ff        = '',E10.3)') scale_emi_ff        
-  WRITE(UNIT=NULOUT,FMT='('' scale_emi_bb        = '',E10.3)') scale_emi_bb        
-  WRITE(UNIT=NULOUT,FMT='('' scale_emi_bf        = '',E10.3)') scale_emi_bf        
-  WRITE(UNIT=NULOUT,FMT='('' scale_emi_dms       = '',E10.3)') scale_emi_dms       
-  WRITE(UNIT=NULOUT,FMT='('' scale_emi_ssa       = '',E10.3)') scale_emi_ssa       
-  WRITE(UNIT=NULOUT,FMT='('' scale_emi_so2       = '',E10.3)') scale_emi_so2       
-  WRITE(UNIT=NULOUT,FMT='('' scale_emi_du        = '',E10.3)') scale_emi_du        
-  WRITE(UNIT=NULOUT,FMT='('' scale_drydep_ait    = '',E10.3)') scale_drydep_ait    
-  WRITE(UNIT=NULOUT,FMT='('' scale_drydep_acc    = '',E10.3)') scale_drydep_acc    
-  WRITE(UNIT=NULOUT,FMT='('' scale_drydep_coa    = '',E10.3)') scale_drydep_coa    
-  WRITE(UNIT=NULOUT,FMT='('' scale_wetdep_ic     = '',E10.3)') scale_wetdep_ic     
-  WRITE(UNIT=NULOUT,FMT='('' scale_wetdep_bc     = '',E10.3)') scale_wetdep_bc     
-  WRITE(UNIT=NULOUT,FMT='('' bc_rad_ni           = '',E10.3)') bc_rad_ni           
-  WRITE(UNIT=NULOUT,FMT='('' du_rad_ni           = '',E10.3)') du_rad_ni           
-  WRITE(UNIT=NULOUT,FMT='('' scale_so4_coating   = '',E10.3)') scale_so4_coating   
-  WRITE(UNIT=NULOUT,FMT='('' scale_kappa_ss      = '',E10.3)') scale_kappa_ss      
-  WRITE(UNIT=NULOUT,FMT='('' scale_kappa_so4     = '',E10.3)') scale_kappa_so4     
-  WRITE(UNIT=NULOUT,FMT='('' pH_pert             = '',E10.3)') pH_pert             
-  WRITE(UNIT=NULOUT,FMT='('' scale_so2_reactions = '',E10.3)') scale_so2_reactions 
-  WRITE(UNIT=NULOUT,FMT='('' scale_vertical_velocity= '',E10.3)') scale_vertical_velocity
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_so2	= '',E10.3)')  	scale_emi_so2
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_ant_bc	= '',E10.3)')  	scale_emi_ant_bc
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_bb_bc	= '',E10.3)')  	scale_emi_bb_bc
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_bb_oc	= '',E10.3)')  	scale_emi_bb_oc
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_dms	= '',E10.3)')  	scale_emi_dms
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_ssa	= '',E10.3)')  	scale_emi_ssa
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_ssc	= '',E10.3)')  	scale_emi_ssc
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_du	= '',E10.3)')  	scale_emi_du
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_cmr_ff	= '',E10.3)')  	scale_emi_cmr_ff
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_cmr_bb	= '',E10.3)')  	scale_emi_cmr_bb
+  WRITE(UNIT=NULOUT,FMT='(''	bc_rad_ni	= '',E10.3)')  	bc_rad_ni
+  WRITE(UNIT=NULOUT,FMT='(''	oc_rad_ni	= '',E10.3)')  	oc_rad_ni
+  WRITE(UNIT=NULOUT,FMT='(''	du_rad_ni	= '',E10.3)')  	du_rad_ni
+  WRITE(UNIT=NULOUT,FMT='(''	scale_wetdep_ic	= '',E10.3)')  	scale_wetdep_ic
+  WRITE(UNIT=NULOUT,FMT='(''	scale_drydep_acc	= '',E10.3)')  	scale_drydep_acc
+  WRITE(UNIT=NULOUT,FMT='(''	scale_kappa_so4	= '',E10.3)')  	scale_kappa_so4
+  WRITE(UNIT=NULOUT,FMT='(''	scale_so4_coating	= '',E10.3)')  	scale_so4_coating
+  WRITE(UNIT=NULOUT,FMT='(''	scale_ss_expo	= '',E10.3)')  	scale_ss_expo
+  WRITE(UNIT=NULOUT,FMT='(''	scale_nuc_ft	= '',E10.3)')  	scale_nuc_ft
+  WRITE(UNIT=NULOUT,FMT='(''	scale_so2_reactions	= '',E10.3)')  	scale_so2_reactions
+  WRITE(UNIT=NULOUT,FMT='(''	scale_dms_reactions	= '',E10.3)')  	scale_dms_reactions
+  WRITE(UNIT=NULOUT,FMT='(''	scale_vertical_velocity	= '',E10.3)')  	scale_vertical_velocity
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_RCL_INHOMOGAUT	= '',E10.3)')  	ppe_RCL_INHOMOGAUT
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_RSNOWLIN1	= '',E10.3)')  	ppe_RSNOWLIN1
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_RVICE	= '',E10.3)')  	ppe_RVICE
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_RHCRIT_SFC	= '',E10.3)')  	ppe_RHCRIT_SFC
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_RHCRIT_ALOFT	= '',E10.3)')  	ppe_RHCRIT_ALOFT
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_ENT_DEEP	= '',E10.3)')  	ppe_ENT_DEEP
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_ENT_SHALLOW	= '',E10.3)')  	ppe_ENT_SHALLOW
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_RPRCON	= '',E10.3)')  	ppe_RPRCON
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_RCLOUD_FRAC_STD	= '',E10.3)')  	ppe_RCLOUD_FRAC_STD
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_PRANDTL	= '',E10.3)')  	ppe_PRANDTL
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_scale_NACT	= '',E10.3)')  	ppe_scale_NACT
+
   WRITE(UNIT=NULOUT,FMT='('' RDDUAER= '',25F6.3)') (RDDUAER(J),J= 1,25)
   WRITE(UNIT=NULOUT,FMT='('' NDUSRCP= '',25I6  )') (NDUSRCP(J),J= 1,25)
   WRITE(UNIT=NULOUT,FMT='('' RDDUAER= '',25F6.3)') (RDDUAER(J),J=26,50)

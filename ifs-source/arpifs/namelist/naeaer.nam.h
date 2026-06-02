@@ -14,11 +14,44 @@ NAMELIST/NAEAER/&
   & NAERSCAV , LSEASALT_RH80,  NDRYDEPVEL_DYN, RAERDUST_REBOUND, &
   & LAERDUSTSOURCE, LAERDUST_NEWBIN, YAERO_DESC, NSO4SCHEME, &
   & NAER_BLNUCL, LAERDUSTSIZEVAR, DCAL, GUSTS, NOSEASALT, &
-  & scale_nuc_ft,scale_emi_cmr_ff,scale_emi_cmr_bb,scale_emi_cmr_bf, & !eehol: add PPE weights
-  & scale_emi_ff,scale_emi_bb,scale_emi_bf,scale_emi_dms,scale_emi_ssa, &
-  & scale_emi_so2,scale_emi_du,scale_drydep_ait,scale_drydep_acc, &
-  & scale_drydep_coa,scale_wetdep_ic,scale_wetdep_bc,bc_rad_ni, &
-  & du_rad_ni,scale_so4_coating, scale_kappa_ss,scale_kappa_so4, & 
-  & pH_pert,scale_so2_reactions,scale_vertical_velocity
+  &	scale_nuc_ft		,	&
+  &	scale_emi_cmr_ff	,	&
+  &	scale_emi_cmr_bb	,	&
+  &	scale_emi_bb_bc		,	&
+  &	scale_emi_bb_oc		,	&
+  &	scale_emi_so2		,	&
+  &	scale_emi_ant_bc	,	&
+  &	scale_emi_bb_bc		,	&
+  &	scale_emi_bb_oc		,	&
+  &	scale_emi_dms		,	&
+  &	scale_emi_ssa		,	&
+  &	scale_emi_ssc		,	&
+  &	scale_emi_du		,	&
+  &	scale_emi_cmr_ff	,	&
+  &	scale_emi_cmr_bb	,	&
+  &	bc_rad_ni		,	&
+  &	oc_rad_ni		,	&
+  &	du_rad_ni		,	&
+  &	scale_wetdep_ic		,	&
+  &	scale_drydep_acc	,	&
+  &	scale_kappa_so4		,	&
+  &	scale_so4_coating	,	&
+  &	scale_ss_expo		,	&
+  &	scale_nuc_ft		,	&
+  &	scale_so2_reactions	,	&
+  &	scale_dms_reactions	,	&
+  &	scale_vertical_velocity	,	&
+  &	ppe_RCL_INHOMOGAUT	,	&
+  &	ppe_RSNOWLIN1		,	&
+  &	ppe_RVICE		,	&
+  &	ppe_RHCRIT_SFC		,	&
+  &	ppe_RHCRIT_ALOFT	,	&
+  &	ppe_ENT_DEEP		,	&
+  &	ppe_ENT_SHALLOW		,	&
+  &	ppe_RPRCON		,	&
+  &	ppe_RCLOUD_FRAC_STD	,	&
+  &	ppe_PRANDTL		,	&
+  &	ppe_scale_NACT
+
 !     -----------------------------------------------------------------
 
