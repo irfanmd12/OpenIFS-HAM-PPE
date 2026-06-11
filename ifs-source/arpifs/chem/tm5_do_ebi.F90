@@ -660,10 +660,10 @@ ZDT2=PDT*PDT
 	       PY(JL,IDMS) = PY0(JL,IDMS)/(1._JPRB+ZQDMS*PDT)
 	       ZPSO2 = PY(JL,IDMS)*(ZQDMS1 + 0.75_JPRB*ZQDMS2)
 	       ZPMSA = PY(JL,IDMS)*0.25_JPRB*ZQDMS2
-               ZQSO2  = scale_so2_reactions * PRR(JL,KSO2OH) * PY(JL,IOH) ! add so2 ppe scale
+               ZQSO2  = scale_so2_reactions * PRR(JL,KSO2OH) * PY(JL,IOH) ! casve: add so2 ppe scale
 	       ZQSO2D = ZQSO2 + PVD(JL,ISO2)
 	       PY(JL,ISO2) = (PY0(JL,ISO2)+ZPSO2*PDT)/(1._JPRB+ZQSO2D*PDT)
-	       PY(JL,ISO4) = (PY0(JL,ISO4)+ZQSO2*PY(JL,ISO2)*PDT) / &    ! MOZ-like SO2->SO4 perturbation:
+	       PY(JL,ISO4) = (PY0(JL,ISO4)+ZQSO2*PY(JL,ISO2)*PDT) / &  
                	       (1._JPRB+PVD(JL,ISO4)*PDT)
 
                ! VH/FD include dry dep for no3_a? (should be copy of so4)

@@ -350,6 +350,16 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSMAX(:,:,:) !maximum supersaturation
 REAL(KIND=JPRB) :: ZTKEM1(KLON,KLEV) !turbulent kinetic energy  as zero as it is not used for now
 REAL(KIND=JPRB) :: ZSIGMA_W(KLON,KLEV) !standard deviation of updraft pdf
 REAL(KIND=JPRB) :: ZSMAXMN(KLON,KLEV) !maximum supersaturation for M&N scheme
+!<<<mirfan
+! CCN spectrum diagnostics (# m-3) at selected supersaturations 
+REAL(KIND=JPRB) :: ZCCN005(KLON,KLEV)   ! CCN concentration at S = 0.05 %
+REAL(KIND=JPRB) :: ZCCN01 (KLON,KLEV)   ! CCN concentration at S = 0.1  %
+REAL(KIND=JPRB) :: ZCCN02 (KLON,KLEV)   ! CCN concentration at S = 0.2  %
+REAL(KIND=JPRB) :: ZCCN03 (KLON,KLEV)   ! CCN concentration at S = 0.3  %  
+REAL(KIND=JPRB) :: ZCCN05 (KLON,KLEV)   ! CCN concentration at S = 0.5  %
+REAL(KIND=JPRB) :: ZCCN1  (KLON,KLEV)   ! CCN concentration at S = 1.0  %
+REAL(KIND=JPRB) :: ZCCNSMAX(KLON,KLEV)  ! Test: CCN concentration (# m-3) evaluated at model-predicted maximum supersaturation Smax
+!>>>mirfan
 REAL(KIND=JPRB) :: ZWCAPE(KLON) !CAPE  as zero as it is not used
 REAL(KIND=JPRB) :: ZRDRY(KLON,KLEV,nclass) !dry radius for each class
 REAL(KIND=JPRB) :: ZESW(KLON,KLEV) !saturation water vapor pressure
@@ -467,6 +477,7 @@ REAL(KIND=JPRB) :: ZTARGET_GZ ! diagnostic of 1km CCN and BC
 REAL(KIND=JPRB) :: W_1KM, ZDENOM
 REAL(KIND=JPRB) :: SO4_1KM(KLON)
 REAL(KIND=JPRB) :: SO4_MASS(KLON,KLEV)
+REAL(KIND=JPRB) :: CCN01_1KM(KLON), CCN03_1KM(KLON)
 !-----------------------------------------------------------------------
 
 #include "abor1.intfb.h"
@@ -967,7 +978,7 @@ ENDDO
     CLDACT: IF ( NCLOUDACT == 1 ) THEN ! Morales and Nenes
        
        !IF ( LCONSIGW ) THEN !eehol: if using the constant sigma_w it is set to 0.8 otherwise use the TKE to calculate (NOT USED YET!)
-       ZSIGMA_W(KIDIA:KFDIA,1:KLEV) = 0.8_JPRB * scale_vertical_velocity
+       ZSIGMA_W(KIDIA:KFDIA,1:KLEV) = 0.8_JPRB * scale_vertical_velocity !casve: PPE scale
        !ELSE
        !   ZSIGMA_W(KIDIA:KFDIA,1:KLEV)= MAX(0.1_JPRB, (ZTUNPAR*((ZTKEM1(KIDIA:KFDIA,1:KLEV))**0.5_JPRB))) ! m/s
        !END IF
@@ -982,7 +993,9 @@ ENDDO
                     &  PVERVEL, ZAP,     PLP,      PIP,              &
                     &  PLSM,    PGELAM,   PGEMU, & !PSLON,   PGEMU,  &
                     &  PGFL, YDMODEL, ZCDNCACT, ZICNC, REFFL(1:KLON,1:KLEV,ZKROW), REFFI(1:KLON,1:KLEV,ZKROW), &
-                    &  ZSMAXMN, ZM6DRY, ZXTP1, KTRAC, ZSIGMA_W, ZFRACN, ZMIN_CDNC, ZDEF_CDNC, &
+                    &  ZSMAXMN, ZCCNSMAX, & !mirfan
+                    &  ZCCN005, ZCCN01, ZCCN02, ZCCN03, ZCCN05, ZCCN1, & !mirfan: CCN spectrum
+                    &  ZM6DRY, ZXTP1, KTRAC, ZSIGMA_W, ZFRACN, ZMIN_CDNC, ZDEF_CDNC, &
                     &  ZQLWP, LLIQCLD, LICECLD, ZDEF_RE_LIQ, ZDEF_RE_ICE)
        
        ! Store effective radii in PGFL
@@ -2020,10 +2033,10 @@ IF(.NOT.LIFSMIN  .AND. .NOT.LIFSTRAJ) THEN
   !*** YEAROUT (31): casve MM-PPE diag: 
   !**   1 km SO4 and CCN
   ZTARGET_GZ = 1000.0_JPRB / ZRG   ! = 1000 * g if ZRG = 1/g and PAPHIF is geopotential
-  !SO4_1KM(KIDIA:KFDIA) = 0.0_JPRB
-  !SO4_MASS(KIDIA:KFDIA,1:KLEV) = 0.0_JPRB
+  SO4_MASS(KIDIA:KFDIA,1:KLEV) = 0.0_JPRB
   JO = 4
   JH = 7
+  ! Sum SO4 aerosol modes/species into one SO4 field
   DO JN = JO, JH
     SO4_MASS(KIDIA:KFDIA,1:KLEV) = SO4_MASS(KIDIA:KFDIA,1:KLEV) + ZXTM0(KIDIA:KFDIA,1:KLEV,JN)
   END DO
@@ -2043,18 +2056,11 @@ IF(.NOT.LIFSMIN  .AND. .NOT.LIFSTRAJ) THEN
 
   ! Initialize output field
   SO4_1KM(KIDIA:KFDIA) = 0.0_JPRB
-
+  CCN01_1KM(KIDIA:KFDIA) = 0.0_JPRB
+  CCN03_1KM(KIDIA:KFDIA) = 0.0_JPRB
   ! Initialize total SO4 mass/concentration field
-  SO4_MASS(KIDIA:KFDIA,1:KLEV) = 0.0_JPRB
 
-  ! Sum SO4 aerosol modes/species into one SO4 field
-  JO = 4
-  JH = 7
-  DO JN = JO, JH
-    SO4_MASS(KIDIA:KFDIA,1:KLEV) = &
-         SO4_MASS(KIDIA:KFDIA,1:KLEV) + &
-         ZXTM0(KIDIA:KFDIA,1:KLEV,JN)
-  END DO
+
 
   ! Loop over horizontal columns
   DO JL = KIDIA, KFDIA
@@ -2081,12 +2087,17 @@ IF(.NOT.LIFSMIN  .AND. .NOT.LIFSTRAJ) THEN
           ! Interpolate SO4 value to exact 1 km AGL position
           SO4_1KM(JL) = SO4_MASS(JL,JK) + &
                W_1KM * (SO4_MASS(JL,JK+1) - SO4_MASS(JL,JK))
+          CCN01_1KM(JL) = ZCCN01(JL,JK+1) + &
+               W_1KM * (ZCCN01(JL,JK+1) - ZCCN01(JL,JK))
+          CCN03_1KM(JL) = ZCCN03(JL,JK+1) + &
+               W_1KM * (ZCCN03(JL,JK+1) - ZCCN03(JL,JK))
 
         ELSE
 
           ! Fallback if layer thickness is effectively zero
           SO4_1KM(JL) = SO4_MASS(JL,JK)
-
+	  CCN01_1KM(JL) = ZCCN01(JL,JK)
+	  CCN03_1KM(JL) = ZCCN03(JL,JK)
         END IF
 
         ! Exit once the correct layer has been found
@@ -2171,7 +2182,10 @@ IF(.NOT.LIFSMIN  .AND. .NOT.LIFSTRAJ) THEN
   PGFL(KIDIA:KFDIA,17,YAEROUT(31)%MP) = TAU_MODE_550nm(KIDIA:KFDIA,6)
   PGFL(KIDIA:KFDIA,18,YAEROUT(31)%MP) = TAU_MODE_550nm(KIDIA:KFDIA,7)
 
-
+  PGFL(KIDIA:KFDIA,19,YAEROUT(31)%MP) = ZCCN01(KIDIA:KFDIA,KLEV) !CCN 0.100 % at surface
+  PGFL(KIDIA:KFDIA,20,YAEROUT(31)%MP) = ZCCN03(KIDIA:KFDIA,KLEV) !CCN 0.300 % at surface
+  PGFL(KIDIA:KFDIA,21,YAEROUT(31)%MP) = CCN01_1KM(KIDIA:KFDIA) !CCN 0.100 % at 1km
+  PGFL(KIDIA:KFDIA,22,YAEROUT(31)%MP) = CCN03_1KM(KIDIA:KFDIA) !CCN 0.300 % at 1km
 
   !   !---------------DUST FIELDS DIAGNOSTICS-----------------------
   ! !** YAEROUT(47) : --

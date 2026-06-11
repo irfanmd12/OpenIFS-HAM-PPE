@@ -127,8 +127,8 @@ ppe_scale_NACT		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	ppe_scale_NACT
 !WRITE(4356,*) 'scale_kappa_ss =', scale_kappa_ss
 
 !eehol (ppe): tm5 weigh the initial values with scales (those that are parameters so updating original values)
-Kap_su=Kap_su*scale_kappa_so4                                                                                                  
+!Kap_su=Kap_su*scale_kappa_so4                                                                                                  
 !Kap_ss=Kap_ss*scale_kappa_ss                                                                                                   
-so4_coating_threshold = so4_coating_threshold*scale_so4_coating
+!so4_coating_threshold = so4_coating_threshold*scale_so4_coating
 
 END SUBROUTINE PPE_init

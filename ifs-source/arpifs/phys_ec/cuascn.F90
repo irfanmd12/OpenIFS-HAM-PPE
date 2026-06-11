@@ -155,6 +155,9 @@ USE YOECLDP  , ONLY : TECLDP
 USE YOM_YGFL , ONLY : TYPE_GFLD
 USE SPP_MOD     , ONLY : TSPP_CONFIG
 USE SPP_GEN_MOD , ONLY : SPP_PERT
+!<<<mirfan: add PPE vars
+USE PPE_vars, ONLY : ppe_ENT_DEEP, ppe_ENT_SHALLOW
+!>>>mirfan
 
 IMPLICIT NONE
 
@@ -477,8 +480,14 @@ DO JK=KLEV-1,3,-1
           IF (LLPERT_ENTRORG) THEN
             ZXENTRORG=ENTRORG*EXP(PN1ENTRORG%MU(1)+PN1ENTRORG%XMAG(1)*PGP2DSPP(JL, IPENTRORG))
           ELSE
-            ZXENTRORG=ENTRORG
+            ZXENTRORG=ENTRORG 
           ENDIF
+          !<<<mirfan: PPE perturbation for deep convection
+          IF (KTYPE(JL) == 1) THEN
+             write(1342,*) "ppe_ENT_DEEP= ", ppe_ENT_DEEP
+             ZXENTRORG = ZXENTRORG * ppe_ENT_DEEP
+          ENDIF
+         !>>>mirfan
           ZOENTR(JL)=-ZXENTRORG*(MIN(1.0_JPRB,PQEN(JL,JK)/PQSEN(JL,JK))-1.0_JPRB)*&
           &(PGEOH(JL,JK)-PGEOH(JL,JK+1))*ZRG
           ZOENTR(JL)=MIN(0.4_JPRB,ZOENTR(JL))*PMFU(JL,JK+1)
@@ -495,6 +504,12 @@ DO JK=KLEV-1,3,-1
             ELSE
               ZXENTSHALP=ENTSHALP
             ENDIF
+            !<<<mirfan: PPE perturbation for shallow convection
+            IF (KTYPE(JL) == 2) THEN
+               write(1343,*) "ppe_ENT_SHALLOW= ", ppe_ENT_SHALLOW, "ppe_ENT_DEEP= ", ppe_ENT_DEEP
+               ZXENTSHALP = ZXENTSHALP * ppe_ENT_SHALLOW
+            ENDIF
+            !>>>mirfan
              ZDMFEN(JL)=ZXENTSHALP*ZDMFEN(JL)
              ZDMFDE(JL)=ZDMFEN(JL)
            ! ZDMFDE(JL)=MAX(ZDMFDE(JL),ZDMFEN(JL))

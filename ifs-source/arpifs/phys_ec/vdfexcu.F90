@@ -100,7 +100,9 @@ USE YOMDYNCORE, ONLY : RPLRG, RPLDARE
 
 USE SPP_MOD        , ONLY : TSPP_CONFIG
 USE SPP_GEN_MOD    , ONLY : SPP_PERT
-
+!<<<mirfan: add PPE vars
+USE ppe_vars, ONLY: ppe_PRANDTL   ! PPE turbulent Prandtl number
+!>>>mirfan
 IMPLICIT NONE
 
 TYPE(TEGWD)       ,INTENT(INOUT) :: YDEGWD
@@ -449,7 +451,10 @@ DO JK = KLEV-1, 1, -1
             & * (ZZ-ZBASE) ** 2 / ZML &
             & * ( 1.0_JPRB - (ZZ-ZBASE) / ZML ) ** 0.5_JPRB  
         PCFH(JL,JK) = PCFH(JL,JK) + ZKCLD
-        PCFM(JL,JK) = PCFM(JL,JK) + ZKCLD
+        !<<<mirfan: add PPE var to cloud-top mixing
+        !PCFM(JL,JK) = PCFM(JL,JK) +  ZKCLD
+        PCFM(JL,JK) = PCFM(JL,JK) + ppe_PRANDTL * ZKCLD
+        !>>>mirfan
 
       ENDIF
 
@@ -479,7 +484,10 @@ DO JK = KLEV-1, 1, -1
         ZKH=0.0_JPRB
       ENDIF
       PCFH(JL,JK) = ZKH
-      PCFM(JL,JK) = ZKH
+      !<<<mirfan
+      !PCFM(JL,JK) = ZKH
+      PCFM(JL,JK) = ZKH * ppe_PRANDTL
+      !>>>mirfan
 
     ENDIF
 

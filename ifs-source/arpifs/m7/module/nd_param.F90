@@ -18,6 +18,7 @@ MODULE ND_PARAM
   PUBLIC ND_PARAM_SETUP  
   PUBLIC CCNSPEC
   PUBLIC PDFACTIV
+  PUBLIC CALC_CCN_SPECTRA
   
   ! Three points is enough for PDF integration using Gauss-Legendre quadrature
   INTEGER(KIND=JPIM), PARAMETER :: NPGAUSS=3
@@ -179,6 +180,147 @@ CONTAINS
     !close(667)
 
   END SUBROUTINE CCNSPEC
+
+  !<<< mirfan
+  SUBROUTINE CALC_CCN_SPECTRA(SS, BOX, NCCN)
+
+!-------------------------------------------------------------------
+! Calculates the cloud condensation nuclei (CCN) concentration at a
+! prescribed environmental supersaturation using the aerosol size
+! distribution stored in BOX.
+!
+! The activation fraction is evaluated analytically for lognormal
+! aerosol modes following kappa-Köhler theory and using the same
+! supersaturation-space transformation employed internally by the
+! Nenes activation parameterization.
+!
+! Currently only kappa-Köhler aerosol modes (MODE = 1) are included.
+! FHH activation modes are ignored in this diagnostic.
+!-----------------------------------------------------------------------
+!
+! INPUT
+!
+!   SS     : Environmental supersaturation [fraction]
+!            Example:
+!              0.001 = 0.1 %
+!
+!   BOX    : Aerosol/thermodynamic structure containing modal
+!            aerosol properties and Köhler parameters
+!
+! OUTPUT
+!
+!   NCCN   : Activated CCN number concentration [m-3]
+!
+!-----------------------------------------------------------------------
+!
+! Method
+!
+! For each lognormal aerosol mode:
+!
+!   NCCN = Ntot * 0.5 * erfc(u)
+!
+! where
+!
+!                  2 ln(Sg / S)
+!   u = -----------------------------------
+!        3 sqrt(2) ln(sigma_g)
+!
+! Sg       : Critical supersaturation of the modal median particle
+! sigma_g  : Geometric standard deviation
+!
+! The factor of 2 arises from the transformation between dry-diameter
+! space and supersaturation space using the kappa-Köhler scaling:
+!
+!   Sc ~ Dd^(-3/2)
+!
+!-----------------------------------------------------------------------
+!
+! Author: Muhammed Irfan   (irfan.muhammed@epfl.ch)
+!         Athanasios Nenes (athanasios.nenes@epfl.ch)   
+!
+!-----------------------------------------------------------------------
+
+
+
+    IMPLICIT NONE
+
+    TYPE(NDPARAM), INTENT(IN) :: BOX
+    
+    REAL(KIND=JPRB), INTENT(IN)  :: SS
+    REAL(KIND=JPRB), INTENT(OUT) :: NCCN
+    
+    INTEGER(KIND=JPIM) :: K
+    
+    
+    REAL(KIND=JPRB) :: FRAC
+    REAL(KIND=JPRB) :: SIGL
+    REAL(KIND=JPRB) :: ARG
+    REAL(KIND=JPRB) :: SG
+    REAL(KIND=JPRB) :: NTOT
+
+!--------------------------------------------------
+! Initialize
+!--------------------------------------------------
+
+    NCCN = 0.0_JPRB
+
+!--------------------------------------------------
+! Loop over aerosol modes
+!--------------------------------------------------
+    
+    DO K = 1, BOX%NMD
+
+   !-----------------------------------------------
+   ! Only kappa-Kohler modes
+   !-----------------------------------------------
+
+       IF (BOX%MODE(K) == 1) THEN
+
+          !AKAPPA = BOX%AKKI(K)
+          SG = BOX%SG(K)
+          ! Skip invalid supersaturation
+          IF (.NOT.(SG > 0.0_JPRB)) CYCLE
+          IF (.NOT.(SS > 0.0_JPRB)) CYCLE
+         ! IF (SS <= 0.0_JPRB) CYCLE
+          
+          NTOT = BOX%TP(K)
+
+          ! Geometric std dev must exceed 1
+          IF (.NOT.(BOX%SIG(K) > 1.0_JPRB)) CYCLE
+          SIGL = LOG(BOX%SIG(K))
+          ! Prevent divide-by-zero
+          IF (.NOT.(ABS(SIGL) > 1.0E-12_JPRB)) CYCLE
+      
+      
+      !---------------------------------------------------------------
+      ! Activation argument in supersaturation space
+      !
+      ! Derived from:
+      !
+      !   Sc ~ Dd^(-3/2)
+      !
+      ! and consistent with the activation formulation used in
+      ! SINTEGRAL / ACTIVATE.
+      !---------------------------------------------------------------
+      !--------------------------------------------
+      ! Activated fraction of lognormal mode
+      !--------------------------------------------
+                   
+          ARG = 2.0_JPRB * LOG(SG / SS) /(3.0_JPRB * SQRT(2.0_JPRB) * SIGL)
+
+          
+          FRAC = 0.5_JPRB * ERFC(ARG)   ! Activated fraction of lognormal aerosol mode
+          
+          NCCN = NCCN + NTOT * FRAC     ! Add activated CCN contribution from current mode
+
+          
+       ENDIF
+       
+    ENDDO
+    
+    RETURN
+  END SUBROUTINE CALC_CCN_SPECTRA
+!>>> mirfan
   
 !C=======================================================================
 !C

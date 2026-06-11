@@ -153,6 +153,9 @@ USE YOEAEROP          , ONLY : STRATO_CMIP_NMONTH, STRATO_CMIP_NTB,             
      &                         CHECK_SUN_MEAN, CHECK_EARTH_MEAN,                    &
      &                         STRATO_FIRSTYEAR, STRATO_LASTYEAR, STRATO_CMIP_NTIME
 USE ND_PARAM          , ONLY : ND_PARAM_SETUP
+!<<<mirfan: add ppe variable
+USE PPE_vars, ONLY : ppe_RCLOUD_FRAC_STD
+!>>>mirfan
 !-------------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -761,7 +764,10 @@ IF ((LSRTM.OR.LRAY).AND.(RADGR > 0 .OR. RADSN > 0)) THEN
 ENDIF
 
 ! Default in-cloud water content fractional standard deviation
-RCLOUD_FRAC_STD = 1.0_JPRD
+!<<<mirfan: value is overridden from PPE after final NAERAD read
+!RCLOUD_FRAC_STD = 1.0_JPRD
+!>>>mirfan
+
 
 ! Maike's bug fix attempt - set missing default for this variable
 LECSRAD=.FALSE.
@@ -1123,6 +1129,16 @@ ENDIF
 ! (Meteo-France operational model)
 CALL POSNAM(NULNAM,'NAERAD')
 READ (NULNAM,NAERAD)
+
+!<<<mirfan: PPE perturbation of cloud condensate fractional standard deviation (FSD)
+! Overrides the NAERAD/default value of RCLOUD_FRAC_STD used by the
+! cloud overlap and radiation schemes. This parameter controls the
+! sub-grid cloud heterogeneity assumed for cloud condensate.
+RCLOUD_FRAC_STD = 1.0_JPRD !ppe_RCLOUD_FRAC_STD
+write(1338,*) "ppe_RCLOUD_FRAC_STD= ", ppe_RCLOUD_FRAC_STD
+WRITE(KULOUT,'("PPE: RCLOUD_FRAC_STD =",E12.4)') RCLOUD_FRAC_STD
+!>>>mirfan
+
 
 IF (NGHGRAD < 0) THEN
   IF ((LEPHYS .AND. .NOT. LARPEGEF) .OR. LRAYFM) THEN
@@ -2643,8 +2659,8 @@ ENDIF
 
 IF (.NOT. ASSOCIATED(YDUSTCLIM)) THEN
   ALLOCATE(YDUSTCLIM)
-ENDIF
-IF (NDDUST==8) THEN
+!ENDIF
+!IF (NDDUST==8) THEN   !! Cannot skip this "READ" step even if not used
   WRITE(UNIT=KULOUT,FMT='(" TEGEN DUST CLIM: Reading dust fields ")')
   CALL YDUSTCLIM%READ()
 ENDIF

@@ -182,6 +182,9 @@ USE YOECUMF  , ONLY : TECUMF
 USE YOEVDF   , ONLY : TVDF
 USE SPP_MOD     , ONLY : TSPP_CONFIG
 USE SPP_GEN_MOD , ONLY : SPP_PERT
+!<<< mirfan: add PPE parameters
+USE PPE_vars, ONLY: ppe_RHCRIT_SFC
+!>>> mirfan
 
 IMPLICIT NONE
 
@@ -2265,9 +2268,15 @@ DO JK=NCLDTOP,KLEV
     ZRHC=ZXRAMID
     ZSIGK=PAP(JL,JK)/PAPH(JL,KLEV+1)
     ! Increase RHcrit to 1.0 towards the surface (eta>0.8)
+    !<<<mirfan: add PPE (ppe_RHCRIT_SFC - ZXRAMID)
     IF(ZSIGK > 0.8_JPRB) THEN
-      ZRHC=ZXRAMID+(1.0_JPRB-ZXRAMID)*((ZSIGK-0.8_JPRB)/0.2_JPRB)**2
+       ZRHC = ZXRAMID + (1 - ZXRAMID) * & 
+            ((ZSIGK-0.8_JPRB)/0.2_JPRB)**2
+       write(1339,*) "ppe_RHCRIT_SFC= ", ppe_RHCRIT_SFC
     ENDIF
+    !>>>mirfan
+      !ZRHC=ZXRAMID+(1.0_JPRB-ZXRAMID)*((ZSIGK-0.8_JPRB)/0.2_JPRB)**2
+    !ENDIF
     
     ! Limit evaporation to RHcrit threshold
     ZZRH = MIN(ZRHC,ZZRH)

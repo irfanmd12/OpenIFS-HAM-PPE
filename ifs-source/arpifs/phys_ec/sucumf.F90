@@ -32,6 +32,9 @@ USE YOMLUN    , ONLY : NULOUT, NULNAM
 USE YOECUMF   , ONLY : TECUMF
 USE YOETHF    , ONLY : RTWAT, RTICECU, RTWAT_RTICECU_R
 USE YOMDYNCORE, ONLY : RPLRG, RPLDARE
+!<<< mirfan:add cloud PPE parameters                                                                                                                                                                           
+USE ppe_vars, ONLY : ppe_RPRCON
+!>>> mirfan
 
 IMPLICIT NONE
 
@@ -47,7 +50,7 @@ REAL(KIND=JPRB), POINTER :: RMFSOLUV, RMFSOLTQ, RMFSOLCT, RMFSOLRHS, ENTRORG, EN
  & RCAPQADV
 LOGICAL, POINTER :: LMFPEN, LMFCUCA, LMFSCV, LMFDUDV, LMFDSNOW, LMFWETB, LMFGLAC, LSCVLIQ, LMFENTHCONS
 INTEGER(KIND=JPIM), POINTER :: NJKT7
-
+REAL(KIND=JPRB) :: ppe_RPRCON_val = 1.411E-3_JPRB !casve: as PPE_init is called after this.
 #include "namcumf.nam.h"
 #include "posnam.intfb.h"
 
@@ -120,7 +123,6 @@ DETRPEN=0.75E-4_JPRB*RPLRG
 !     ENTRORG: ENTRAINMENT FOR POSITIVELY BUOYANT DEEP/SHALLOW CONVECTION 1/(M)
 !     -------
 ENTRORG =1.75E-3_JPRB*RPLRG
-
 !     ENTSHALP: SHALLOW ENTRAINMENT DEFINED AS ENTSHALP*ENTRORG
 ENTSHALP=2.0_JPRB
 
@@ -153,7 +155,12 @@ RDEPTHS=2.E4_JPRB
 !     RPRCON:    COEFFICIENTS FOR DETERMINING CONVERSION FROM CLOUD WATE
 !     ------
 
-RPRCON =1.4E-3_JPRB*RPLRG
+!<<< mirfan: add PPE parameter                                                                                                                                                                                 
+!! PPE: RPRCON_PPE is sampled in the PPE and mapped to the model
+write(1337,*) "ppe_RPRCON = ", ppe_RPRCON, "RPLRG = ", RPLRG
+RPRCON = RPLRG * ppe_RPRCON_val
+!write(1338,*) "RPRCON = ", RPRCON
+!>>> mirfan
 
 !                COEFFICIENTS FOR RAIN EVAPORATION BELOW CLOUD
 !                AND MELTING
@@ -171,6 +178,7 @@ RTAUMEL=5._JPRB*3.6E3_JPRB/(RPLRG*RPLDARE)*0.66_JPRB
 RHEBC=0.92_JPRB !for water, for land it is  modified in cuflxn
 
 !     MODIFY/MULTIPLY ADJUSTMENT TIME SCALE FOR CAPE CLOSURE BY RTAUA
+
 RTAUA=1.0_JPRB
 
 !     LOGICAL SWITCHES
@@ -240,6 +248,7 @@ RMINCIN=-1000.0_JPRB ! minimum convective inhibition valule
 
 CALL POSNAM(NULNAM,'NAMCUMF')
 READ(NULNAM,NAMCUMF)
+
 
 IF(LMFGLAC) THEN
  ! allow for more realistic sublimation range

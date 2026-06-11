@@ -521,8 +521,8 @@ CONTAINS
        wdep(i)%k(7) = segelstein(3,idx-1)+h*(segelstein(3,idx)-segelstein(3,idx-1))
 
        ! casve: add PPE scales to img DU and BC
-       wdep(i)%k(2) = wdep(i)%k(2) * (bc_rad_ni / 0.71)
-       wdep(i)%k(6) = wdep(i)%k(6) * (du_rad_ni / 1.0e-3)
+       !wdep(i)%k(2) = wdep(i)%k(2) * (bc_rad_ni / 0.71)
+       !wdep(i)%k(6) = wdep(i)%k(6) * (du_rad_ni / 1.0e-3)
     enddo
 
 

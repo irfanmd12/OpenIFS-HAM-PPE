@@ -34,7 +34,9 @@ CONTAINS
                      &  PAPH,    PAP,    PT,      PQ,      PQSAT,  &
                      &  PVERVEL, PA,     PL,      PI,              &
                      &  PLSM,    PGELAM,   PGEMU, & !PSLON,   PGEMU,  &
-                     &  PGFL, YDMODEL, PCDNCACT, PICNC, PREFFL, PREFFI, PSMAX, PDRYRSOLU, PXTM1, KTRAC, PSIGMA_W, &
+                     &  PGFL, YDMODEL, PCDNCACT, PICNC, PREFFL, PREFFI, PSMAX, &
+                     &  PCCNSMAX, PCCN005, PCCN01, PCCN02, PCCN03, PCCN05, PCCN1, &   !mirfan: add CCN Speactrum variables
+                     &  PDRYRSOLU, PXTM1, KTRAC, PSIGMA_W, &
                      &  PFRACN, PPMINCDNC, PPDEFCDNC, PQLWC, LLIQCLD, LICECLD, PPREFFL_DEF, PPREFFI_DEF)!,    PEXTRA, PEXTR2)
    
    ! *AER_ACTIV* is the interface to the cloud droplet activation scheme. 
@@ -53,6 +55,9 @@ CONTAINS
    USE TM5M7_DATA,  ONLY: NSOL
    USE MO_HAM,      ONLY: NCLASS
    USE TYPE_MODEL,  ONLY: MODEL
+   !<<< mirfan: add PPE variable
+   !USE ppe_vars, ONLY: ppe_scale_NACT   ! PPE scaling factor for activated CDNC
+   !>>> mirfan
 
    IMPLICIT NONE
   
@@ -144,7 +149,16 @@ CONTAINS
    REAL(KIND=JPRB), INTENT(INOUT) :: PREFFI(KLON,KLEV)        ! ice effective radius [um]
    REAL(KIND=JPRB), INTENT(INOUT) :: PSMAX(KLON,KLEV)         ! maximum supersaturation [%]
    REAL(KIND=JPRB), INTENT(OUT)   :: PFRACN(KLON,KLEV,NCLASS) ! fraction of activated particles per mode
-
+   !<<< mirfan
+   REAL(KIND=JPRB), INTENT(OUT) :: PCCN005(KLON,KLEV)       ! CCN at S = 0.05 % 
+   REAL(KIND=JPRB), INTENT(OUT) :: PCCN01 (KLON,KLEV)       ! CCN at S = 0.1 % 
+   REAL(KIND=JPRB), INTENT(OUT) :: PCCN02 (KLON,KLEV)       ! CCN at S = 0.2 % 
+   REAL(KIND=JPRB), INTENT(OUT) :: PCCN03 (KLON,KLEV)       ! CCN at S = 0.3 %  
+   REAL(KIND=JPRB), INTENT(OUT) :: PCCN05 (KLON,KLEV)       ! CCN at S = 0.5 % 
+   REAL(KIND=JPRB), INTENT(OUT) :: PCCN1  (KLON,KLEV)       ! CCN at S = 0.1 %
+   REAL(KIND=JPRB), INTENT(OUT) :: PCCNSMAX(KLON,KLEV)      ! CCN at Smax
+   !>>> mirfan
+   
    !---extra diagnostics
    !REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEXTRA(KLON,KLEVX,KFLDX) 
    !REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEXTR2(KLON,KFLDX2) 
@@ -181,7 +195,15 @@ CONTAINS
    REAL(KIND=JPRB) :: ZNACT_CS(KLON,KLEV)
    REAL(KIND=JPRB) :: ZNACT_KS(KLON,KLEV)                   ! variables for modewise activated fraction calculations
    REAL(KIND=JPRB) :: ZFRAC_KS,ZFRAC_AS,ZFRAC_CS            ! variables for modewise activated fraction calculations
-
+   ! CCN spectrum diagnostics (# m-3) !mirfan
+   REAL(KIND=JPRB) :: ZCCN005(KLON,KLEV)                    ! CCN at S = 0.05 %
+   REAL(KIND=JPRB) :: ZCCN01 (KLON,KLEV)                    ! CCN at S = 0.01 %
+   REAL(KIND=JPRB) :: ZCCN02 (KLON,KLEV)                    ! CCN at S = 0.02 %
+   REAL(KIND=JPRB) :: ZCCN03 (KLON,KLEV)                    ! CCN at S = 0.3 % 
+   REAL(KIND=JPRB) :: ZCCN05 (KLON,KLEV)                    ! CCN at S = 0.5 %
+   REAL(KIND=JPRB) :: ZCCN1  (KLON,KLEV)                    ! CCN at S = 1 %
+   REAL(KIND=JPRB) :: ZCCNSMAX(KLON,KLEV)                   ! CCN at Smax
+   !>>> mirfan
    LOGICAL :: LLIQCLDD(KLON,KLEV)                           ! true if liquid cloud is present (for activation calculations)
 
    LOGICAL :: LL1
@@ -223,6 +245,15 @@ CONTAINS
    ZICNC(KIDIA:KFDIA,1:KLEV) = RNICE
    ZRE_ICE(KIDIA:KFDIA,1:KLEV) = PPREFFI_DEF
 
+   !Initialize CCN spectrum variables !mirfan
+   ZCCN005(KIDIA:KFDIA,1:KLEV) = 0._JPRB
+   ZCCN01 (KIDIA:KFDIA,1:KLEV) = 0._JPRB
+   ZCCN02 (KIDIA:KFDIA,1:KLEV) = 0._JPRB
+   ZCCN03 (KIDIA:KFDIA,1:KLEV) = 0._JPRB
+   ZCCN05 (KIDIA:KFDIA,1:KLEV) = 0._JPRB
+   ZCCN1  (KIDIA:KFDIA,1:KLEV) = 0._JPRB
+   ZCCNSMAX(KIDIA:KFDIA,1:KLEV) = 0._JPRB
+   
    !---get aerosols from HAMM7
    LMODE = .TRUE.
    LBULK = (LAERICESED .OR. LAERICEAUTO) ! .OR. NCLOUDACT==JP_ACT_MENON)
@@ -255,16 +286,35 @@ CONTAINS
       CALL AER_ACTIV_MORALES_NENES_FULL(KIDIA, KFDIA, ITOP, KLON, KLEV, LLIQCLDD, PT, PAP, ZRHO, &
                                       & PVERVEL, ZSO4MASS, ZBCMASS, ZOMMASS, ZSSMASS, &
                                       & ZDUMASS, ZNO3MASS, ZMSAMASS, ZAERONUM, ZDRYRSOL, &
-                                      & ZCDNC, ZSMAX, PGEMU, PSIGMA_W) !PSLON, PGEMU)                                    
+                                      & ZCDNC, ZSMAX,  & !mirfan
+                                      & ZCCNSMAX, ZCCN005, ZCCN01, ZCCN02, ZCCN03, ZCCN05, ZCCN1, &
+                                      & PGEMU, PSIGMA_W) !PSLON, PGEMU)                                    
                                       !& PGFL(:,:,YCDNC%MP9_PH), ZSMAX, PGEMU, PSIGMA_W) !PSLON, PGEMU)
                                       !& PGFL(:,:,YCDNC%MP9_PH), KFLDX, PEXTRA, PSLON, PGEMU)
 
+
+      !<<< mirfan : scale activated aerosols NACT for PPE
+      !IF (KIDIA == 1 .AND. KTDIA == 1) THEN
+      !   WRITE(*,*) 'PPE CDNC scale = ', ppe_scale_NACT
+      !END IF
+      
+      !DO JK = KTDIA, KLEV
+      !   DO JL = KIDIA, KFDIA
+      !      ! Apply perturbation
+      !      ZCDNC(JL,JK) = ZCDNC(JL,JK) * ppe_scale_NACT
+      !      ! Safety: prevent negative values (needed ?)
+      !      ZCDNC(JL,JK) = MAX(ZCDNC(JL,JK), 0._JPRB)
+      !   END DO
+      !END DO
+      !>>> mirfan
+      
       !---limit CDNC to min PPMINCDNC, set default value for CDNC outside clouds
       DO JK=KTDIA,KLEV
          ZCDNC(KIDIA:KFDIA,JK)=MERGE( &
          & MAX(ZCDNC(KIDIA:KFDIA,JK),PPMINCDNC), &
          & PPDEFCDNC, LLIQCLD(KIDIA:KFDIA,JK) )
       END DO
+
 
       !---cloud liquid water: droplet effective radius is computed in radlswr now
       !CALL LIQ_CLOUD_RE(KIDIA, KFDIA, KLON, ITOP, KLEV, LLIQCLD, PL, PA, ZRHO, PGFL)
@@ -339,7 +389,17 @@ CONTAINS
    
    !--Maximum supersaturation
    PSMAX(KIDIA:KFDIA,1:KLEV) = ZSMAX(KIDIA:KFDIA,1:KLEV) !eehol: output maximum supersaturation [%]
-   
+   !--CCN spectrum diagnostics (# m-3) !mirfan
+   PCCN005(KIDIA:KFDIA,1:KLEV) = ZCCN005(KIDIA:KFDIA,1:KLEV)
+   PCCN01 (KIDIA:KFDIA,1:KLEV) = ZCCN01 (KIDIA:KFDIA,1:KLEV)
+   PCCN02 (KIDIA:KFDIA,1:KLEV) = ZCCN02 (KIDIA:KFDIA,1:KLEV)
+   PCCN03 (KIDIA:KFDIA,1:KLEV) = ZCCN03 (KIDIA:KFDIA,1:KLEV)
+   PCCN05 (KIDIA:KFDIA,1:KLEV) = ZCCN05 (KIDIA:KFDIA,1:KLEV)
+   PCCN1  (KIDIA:KFDIA,1:KLEV) = ZCCN1  (KIDIA:KFDIA,1:KLEV)
+   !-- CCN concentration evaluated at predicted Smax (# m-3)
+   PCCNSMAX(KIDIA:KFDIA,1:KLEV) = ZCCNSMAX(KIDIA:KFDIA,1:KLEV)
+
+   !>>> mirfan
 
    END ASSOCIATE
    END ASSOCIATE
@@ -352,7 +412,9 @@ CONTAINS
 
   SUBROUTINE AER_ACTIV_MORALES_NENES_FULL(KIDIA, KFDIA, KTDIA, KLON, KLEV, LCLOUD, PT, PAP, PRHO, & 
        & PVERVEL, PSO4MASS, PBCMASS, POMMASS, PSSMASS, &
-       & PDUMASS,PNO3MASS, PMSAMASS, PAERONUM, PRDRY, PCDNC, PSMAX, PGEMU, PSIGMA_W) !, KFLDX, PEXTRA, PSLON, PGEMU)
+       & PDUMASS,PNO3MASS, PMSAMASS, PAERONUM, PRDRY, PCDNC, PSMAX, &
+       & PCCNSMAX, PCCN005, PCCN01, PCCN02, PCCN03, PCCN05, PCCN1, &      !mirfan: CCN Spectrum
+       & PGEMU, PSIGMA_W) !, KFLDX, PEXTRA, PSLON, PGEMU)
 
 
     ! *aer_activ_morales_nenes_full* calculates the number of activated aerosol 
@@ -377,17 +439,27 @@ CONTAINS
     ! Seinfeld and Pandis, Atmospheric Chemistry and Physics, Second Edition (referred to as SP)
     ! Morales and Nenes, JGR, D18220, 2010
 
-    USE YOMCST,        ONLY: RG, RPI
-    USE YOMLUN,        ONLY: NULOUT
-    USE TM5M7_DATA,    ONLY: NMOD, NSOL, DDUST, DNACL, &
-                           & DOC, DBC, DH2SO4, DNA2SO4, DNH4NO3, DMSA, &
-                           & NH4NO3_FACTOR, Kap_su,Kap_pom,Kap_soa,    &
-                           & Kap_bc,Kap_ss,Kap_du,Kap_na2so4,Kap_msa,    &
-                           & Kap_no3, WSO4, WH2SO4, WNACL, WNA2SO4,    &
-                           & WH2O, WDAIR
-    USE MO_HAM_M7CTL,  ONLY: CMR2RAM, SIGMA, SIGMALN
-    USE MO_KIND,       ONLY: THRESHOLD
-    USE ND_PARAM,      ONLY: CCNSPEC, PDFACTIV, NDPARAM 
+    USE YOMCST,              ONLY: RG, RPI
+    USE YOMLUN,              ONLY: NULOUT
+    USE TM5M7_DATA,          ONLY: NMOD, NSOL, DDUST, DNACL, &
+                                 & DOC, DBC, DH2SO4, DNA2SO4, DNH4NO3, DMSA, &
+                                 & NH4NO3_FACTOR, Kap_su,Kap_pom,Kap_soa,    &
+                                 & Kap_bc,Kap_ss,Kap_du,Kap_na2so4,Kap_msa,    &
+                                 & Kap_no3, WSO4, WH2SO4, WNACL, WNA2SO4,    &
+                                 & WH2O, WDAIR
+    USE MO_HAM_M7CTL,        ONLY: CMR2RAM, SIGMA, SIGMALN       
+   !  USE YOE_AERO_M7_DATA,    ONLY: NMOD, NSOL, SIGMA, SIGMALN, CMR2RAM, &
+   !       & DH2SO4, DBC, DOC, DNACL, DDUST, &
+   !       & DNA2SO4, DNH4NO3, DMSA, NH4NO3_FACTOR, &
+   !       & PPKAPPA_H2SO4, PPKAPPA_NACL, PPKAPPA_NA2SO4, &
+   !       & PPKAPPA_BC, PPKAPPA_OC, PPKAPPA_DU, &
+   !       & PPKAPPA_NH4NO3, PPKAPPA_MSA, &
+   !       & WSO4, WH2SO4, WNACL, WNA2SO4, &
+   !       & WH2O, WDAIR
+    USE ND_PARAM, ONLY: CCNSPEC, PDFACTIV, NDPARAM, CALC_CCN_SPECTRA
+    !<<<mirfan
+    USE ppe_vars, ONLY: ppe_scale_NACT   ! PPE scaling factor for activated CDNC
+    !>>> mirfan  
 
     IMPLICIT NONE
 
@@ -422,6 +494,16 @@ CONTAINS
     ! In/Output - Levels above KTDIA are not modified
     REAL(KIND=JPRB), INTENT(INOUT) :: PCDNC(KLON,KLEV) ! # cm-3
     REAL(KIND=JPRB), INTENT(INOUT) :: PSMAX(KLON,KLEV) ! maximum supersaturation in %
+    !<<<mirfan Output Variables of CCN Spectrum
+    ! CCN spectrum diagnostics (# m-3)
+    REAL(KIND=JPRB), INTENT(OUT) :: PCCN005(KLON,KLEV) ! CCN at S = 0.05 %
+    REAL(KIND=JPRB), INTENT(OUT) :: PCCN01 (KLON,KLEV) ! CCN at S = 0.1  %
+    REAL(KIND=JPRB), INTENT(OUT) :: PCCN02 (KLON,KLEV) ! CCN at S = 0.2  %
+    REAL(KIND=JPRB), INTENT(OUT) :: PCCN03 (KLON,KLEV) ! CCN at S = 0.3  % 
+    REAL(KIND=JPRB), INTENT(OUT) :: PCCN05 (KLON,KLEV) ! CCN at S = 0.5  %
+    REAL(KIND=JPRB), INTENT(OUT) :: PCCN1  (KLON,KLEV) ! CCN at S = 1.0  %
+    REAL(KIND=JPRB), INTENT(OUT) :: PCCNSMAX(KLON,KLEV) ! CCN evaluated at model-predicted Smax
+    !>>> mirfan
 
     !---local data
     INTEGER(KIND=JPIM) :: JL, JK, JMOD, JW
@@ -439,6 +521,19 @@ CONTAINS
 
     REAL(KIND=JPRB)    :: NSO4(KLON), NH2SO4(KLON) ! Particle numbers [kmol/kg air]
     REAL(KIND=JPRB)    :: NNACL(KLON), NNA(KLON), NCL(KLON), NNA2SO4(KLON) 
+
+    !<<< mirfan
+    ! Variables for CCN Spectrum diagnostics (# m-3) at fixed supersaturations
+    REAL(KIND=JPRB) :: NCCN005   ! CCN concentration at S = 0.05 %
+    REAL(KIND=JPRB) :: NCCN01    ! CCN concentration at S = 0.1  %
+    REAL(KIND=JPRB) :: NCCN02    ! CCN concentration at S = 0.2  %
+    REAL(KIND=JPRB) :: NCCN03    ! CCN concentration at S = 0.3  %
+    REAL(KIND=JPRB) :: NCCN05    ! CCN concentration at S = 0.5  %
+    REAL(KIND=JPRB) :: NCCN1     ! CCN concentration at S = 1.0  %
+    !Temporary variable for CCN(Smax) consistency test
+    REAL(KIND=JPRB) :: NCCN_TEST
+    REAL(KIND=JPRB) :: NAER_TOTAL
+    !>>> mirfan
 
     ! Miscellaneous
     REAL(KIND=JPRB)    :: ZEPS
@@ -564,8 +659,29 @@ CONTAINS
             IF ( ANY(TPI(:) .GE. ZEPS) .AND. ANY(DPGI(:) .GE. 1e-9_JPRB) ) THEN
          
                ! Convert aerosol data into CCN, fill BOX object
-               CALL CCNSPEC (TPI,DPGI,SIGI,MODEI,TPARC,PPARC,NSOL-1,AKKI,A,B,ACCOM,BOX) 
+               CALL CCNSPEC (TPI,DPGI,SIGI,MODEI,TPARC,PPARC,NSOL-1,AKKI,A,B,ACCOM,BOX)
+               !<<<mirfan
+               !-------------------------------------------------
+               ! CCN concentrations at selected supersaturations
+               !-------------------------------------------------
+               
+               CALL CALC_CCN_SPECTRA(0.0005_JPRB, BOX, NCCN005)   ! 0.05 %
+               CALL CALC_CCN_SPECTRA(0.0010_JPRB, BOX, NCCN01 )   ! 0.1 %
+               CALL CALC_CCN_SPECTRA(0.0020_JPRB, BOX, NCCN02 )   ! 0.2 %
+               CALL CALC_CCN_SPECTRA(0.0030_JPRB, BOX, NCCN03 )   ! 0.3 %   
+               CALL CALC_CCN_SPECTRA(0.0050_JPRB, BOX, NCCN05 )   ! 0.5 %
+               CALL CALC_CCN_SPECTRA(0.0100_JPRB, BOX, NCCN1  )   ! 1.0 %
 
+               
+               PCCN005(JL,JK) = NCCN005
+               PCCN01 (JL,JK) = NCCN01
+               PCCN02 (JL,JK) = NCCN02
+               PCCN03 (JL,JK) = NCCN03
+               PCCN05 (JL,JK) = NCCN05
+               PCCN1  (JL,JK) = NCCN1
+               ! PCCNSMAX(JL,JK) = NCCN_TEST
+               !>>> mirfan
+               
                ! xxx To be done:
                ! Save CCN spectra for supersaturations:
                ! S = 0.05, 0.1, 0.2, 0.3, 0.5, 1.0 %
@@ -590,12 +706,45 @@ CONTAINS
                  CALL PDFACTIV (WPARC,SIGW,NACT,SMAX,BOX)
                ENDIF
 
+
                ! convert CDNC to # cm-3
-               PCDNC(JL,JK) = 1.E-6_JPRB * NACT
+               !<<<mirfan
+               !PCDNC(JL,JK) = 1.E-6_JPRB * NACT
+               !PPE perturbation of activated droplet number
+               PCDNC(JL,JK) = 1.E-6_JPRB * NACT * ppe_scale_NACT
+               !>>> mirfan
 
                ! convert Smax to %
                PSMAX(JL,JK) = 100._JPRB * SMAX
+<<<<<<< HEAD
              END IF
+=======
+               !<<<mirfan
+               !-------------------------------------------------
+               ! CCN evaluated at predicted Smax
+               !-------------------------------------------------
+               
+               CALL CALC_CCN_SPECTRA(SMAX, BOX, NCCN_TEST)
+               
+               PCCNSMAX(JL,JK) = NCCN_TEST
+               NAER_TOTAL = SUM(TPI(:))
+               
+               !IF (JL == KIDIA .AND. JK == KTDIA) THEN
+               !   WRITE(*,'("Naer=",E12.5," Smax=",E12.5," Nd=",E12.5," CCN=",E12.5)') &
+               !        NAER_TOTAL, &
+               !        SMAX, &
+               !        NACT, &
+               !        NCCN_TEST
+
+                  !WRITE(*,'("Smax=",E12.5," Nd=",E12.5," CCN=",E12.5)') &
+                  !     SMAX, &
+                  !     NACT, &
+                  !     NCCN_TEST
+
+               !END IF
+               !>>> mirfan
+            END IF
+>>>>>>> a04601b (added Cloud PPEs (not finnished))
           END IF ! LCLOUD
        END DO !jl
     END DO !jk
@@ -951,3 +1100,4 @@ CONTAINS
 
 
 END MODULE YOE_AER_ACTIV
+
