@@ -50,7 +50,7 @@ REAL(KIND=JPRB), POINTER :: RMFSOLUV, RMFSOLTQ, RMFSOLCT, RMFSOLRHS, ENTRORG, EN
  & RCAPQADV
 LOGICAL, POINTER :: LMFPEN, LMFCUCA, LMFSCV, LMFDUDV, LMFDSNOW, LMFWETB, LMFGLAC, LSCVLIQ, LMFENTHCONS
 INTEGER(KIND=JPIM), POINTER :: NJKT7
-REAL(KIND=JPRB) :: ppe_RPRCON_val = 1.411E-3_JPRB !casve: as PPE_init is called after this.
+
 #include "namcumf.nam.h"
 #include "posnam.intfb.h"
 
@@ -157,8 +157,8 @@ RDEPTHS=2.E4_JPRB
 
 !<<< mirfan: add PPE parameter                                                                                                                                                                                 
 !! PPE: RPRCON_PPE is sampled in the PPE and mapped to the model
-write(1337,*) "ppe_RPRCON = ", ppe_RPRCON, "RPLRG = ", RPLRG
-RPRCON = RPLRG * ppe_RPRCON_val
+!write(1337,*) "ppe_RPRCON = ", ppe_RPRCON, "RPLRG = ", RPLRG
+RPRCON = RPLRG * ppe_RPRCON
 !write(1338,*) "RPRCON = ", RPRCON
 !>>> mirfan
 

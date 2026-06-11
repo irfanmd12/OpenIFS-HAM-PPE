@@ -2269,11 +2269,12 @@ DO JK=NCLDTOP,KLEV
     ZSIGK=PAP(JL,JK)/PAPH(JL,KLEV+1)
     ! Increase RHcrit to 1.0 towards the surface (eta>0.8)
     !<<<mirfan: add PPE (ppe_RHCRIT_SFC - ZXRAMID)
-    IF(ZSIGK > 0.8_JPRB) THEN
-       ZRHC = ZXRAMID + (1 - ZXRAMID) * & 
-            ((ZSIGK-0.8_JPRB)/0.2_JPRB)**2
-       write(1339,*) "ppe_RHCRIT_SFC= ", ppe_RHCRIT_SFC
-    ENDIF
+    !IF(ZSIGK > 0.8_JPRB) THEN
+       !ZRHC = ZXRAMID + (1.0_JPRB - ZXRAMID) * & 
+            !((ZSIGK-0.8_JPRB)/0.2_JPRB)**2
+       ZRHC=ZXRAMID+(1.0_JPRB-ZXRAMID)*((ZSIGK-0.8_JPRB)/0.2_JPRB)**2
+       !write(1339,*) "ppe_RHCRIT_SFC= ", ppe_RHCRIT_SFC
+    !ENDIF
     !>>>mirfan
       !ZRHC=ZXRAMID+(1.0_JPRB-ZXRAMID)*((ZSIGK-0.8_JPRB)/0.2_JPRB)**2
     !ENDIF

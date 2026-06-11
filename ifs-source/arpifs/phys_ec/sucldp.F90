@@ -234,11 +234,11 @@ LCLDBUD_VERTINT => YDECLDP%LCLDBUD_VERTINT
 LCLDBUD_TIMEINT => YDECLDP%LCLDBUD_TIMEINT
 
 !<<<mirfan: Cloud PPE variable - PPE injection 
-WRITE(1340,*) 'ppe_RCL_INHOMOGAUT = ', ppe_RCL_INHOMOGAUT, "ppe_RVICE= ", ppe_RVICE, "ppe_RHCRIT_ALOFT= ", ppe_RHCRIT_ALOFT
-YDECLDP%RCL_INHOMOGAUT = 1.5_JPRB !ppe_RCL_INHOMOGAUT
-YDECLDP%RVICE = 0.13_JPRB !ppe_RVICE
+!WRITE(1340,*) 'ppe_RCL_INHOMOGAUT = ', ppe_RCL_INHOMOGAUT, "ppe_RVICE= ", ppe_RVICE, "ppe_RHCRIT_ALOFT= ", ppe_RHCRIT_ALOFT
+YDECLDP%RCL_INHOMOGAUT = ppe_RCL_INHOMOGAUT
+YDECLDP%RVICE = ppe_RVICE
 !WRITE(NULOUT,'("PPE: RVICE =",E12.4)') YDECLDP%RVICE
-YDECLDP%RAMID = 0.8_JPRB !ppe_RHCRIT_ALOFT
+YDECLDP%RAMID = ppe_RHCRIT_ALOFT
 !WRITE(NULOUT,'("PPE: RHCRIT_ALOFT =",E12.4)') YDECLDP%RAMID
 !>>> mirfan
 !----------------
@@ -284,8 +284,8 @@ RCL_INHOMOGACC = 3.0_JPRB ! Fixed inhomogeneity factor for accretion
 ! Changing RSNOWLIN1, RSNOWLIN2 makes a bigger difference at high levels 
 ! where IWC values are low,
 !<<< mirfan: add scale factor to RSNOWLIN1 for the PPE                                                                                                                                                         
-RSNOWLIN1 = 1.0E-3_JPRB* (RPLRG * RPLDARE / 1000._JPRB) ! 1000s = Lin et al. 83
-WRITE(1341,*) "ppe_RSNOWLIN1= ", ppe_RSNOWLIN1
+RSNOWLIN1 = ppe_RSNOWLIN1 * (RPLRG * RPLDARE / 1000._JPRB) ! 1000s = Lin et al. 83
+!WRITE(1341,*) "ppe_RSNOWLIN1= ", ppe_RSNOWLIN1
 !RSNOWLIN1=RPLRG*RPLDARE/1000._JPRB ! 1000s = Lin et al. 83
 !>>> mirfan                                                                                                                                                                                                    
 RSNOWLIN2=0.030_JPRB  ! 0.025 = Lin et al. 83
@@ -296,7 +296,7 @@ RLCRITSNOW=2.0E-5_JPRB ! critical autoconversion threshold
 !-----------------------------------
 ZPLRG=RPLDARE*SQRT(RPLRG)
 !<<< mirfan: PPE-RVICE come from PPE_vars.F90                                                                                                                                                                
-!RVICE =0.13_JPRB*ZPLRG                                                                                                                                                                                        
+!RVICE=0.13_JPRB*ZPLRG                                                                                                                                                                               
 !>>> mirfan
 RVRAIN=4.0_JPRB*ZPLRG
 RVSNOW=1.0_JPRB*ZPLRG

@@ -1134,8 +1134,8 @@ READ (NULNAM,NAERAD)
 ! Overrides the NAERAD/default value of RCLOUD_FRAC_STD used by the
 ! cloud overlap and radiation schemes. This parameter controls the
 ! sub-grid cloud heterogeneity assumed for cloud condensate.
-RCLOUD_FRAC_STD = 1.0_JPRD !ppe_RCLOUD_FRAC_STD
-write(1338,*) "ppe_RCLOUD_FRAC_STD= ", ppe_RCLOUD_FRAC_STD
+RCLOUD_FRAC_STD = ppe_RCLOUD_FRAC_STD
+!write(1338,*) "ppe_RCLOUD_FRAC_STD= ", ppe_RCLOUD_FRAC_STD
 WRITE(KULOUT,'("PPE: RCLOUD_FRAC_STD =",E12.4)') RCLOUD_FRAC_STD
 !>>>mirfan
 

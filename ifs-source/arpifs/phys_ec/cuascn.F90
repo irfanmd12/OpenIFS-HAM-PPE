@@ -484,7 +484,7 @@ DO JK=KLEV-1,3,-1
           ENDIF
           !<<<mirfan: PPE perturbation for deep convection
           IF (KTYPE(JL) == 1) THEN
-             write(1342,*) "ppe_ENT_DEEP= ", ppe_ENT_DEEP
+             !write(1342,*) "ppe_ENT_DEEP= ", ppe_ENT_DEEP
              ZXENTRORG = ZXENTRORG * ppe_ENT_DEEP
           ENDIF
          !>>>mirfan
@@ -506,7 +506,7 @@ DO JK=KLEV-1,3,-1
             ENDIF
             !<<<mirfan: PPE perturbation for shallow convection
             IF (KTYPE(JL) == 2) THEN
-               write(1343,*) "ppe_ENT_SHALLOW= ", ppe_ENT_SHALLOW, "ppe_ENT_DEEP= ", ppe_ENT_DEEP
+               !write(1343,*) "ppe_ENT_SHALLOW= ", ppe_ENT_SHALLOW, "ppe_ENT_DEEP= ", ppe_ENT_DEEP
                ZXENTSHALP = ZXENTSHALP * ppe_ENT_SHALLOW
             ENDIF
             !>>>mirfan

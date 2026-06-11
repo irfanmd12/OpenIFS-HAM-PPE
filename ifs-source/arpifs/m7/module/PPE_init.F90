@@ -55,8 +55,8 @@ USE PPE_vars, ONLY: scale_emi_so2 ,	&
 &	ppe_PRANDTL		,	&
 &	ppe_scale_NACT
 
-USE TM5M7_DATA, ONLY: Kap_su,Kap_ss !casve: old ppe setup
-USE MO_HAM_M7CTL, ONLY: so4_coating_threshold
+!USE TM5M7_DATA, ONLY: Kap_su,Kap_ss !casve: old ppe setup
+!USE MO_HAM_M7CTL, ONLY: so4_coating_threshold
 !USE M7_DATA, ONLY: cmr_ff,cmr_bb,cmr_bg  ! PPE scales applied in compo_emis.namelist
 !USE TM5M7_EMIS_DATA, ONLY: rad_emi_ff_sol,rad_emi_ff_insol, &
 !     rad_emi_ene_sol,rad_emi_ene_insol,rad_emi_ind_sol, &

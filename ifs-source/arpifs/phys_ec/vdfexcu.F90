@@ -452,8 +452,8 @@ DO JK = KLEV-1, 1, -1
             & * ( 1.0_JPRB - (ZZ-ZBASE) / ZML ) ** 0.5_JPRB  
         PCFH(JL,JK) = PCFH(JL,JK) + ZKCLD
         !<<<mirfan: add PPE var to cloud-top mixing
-        !PCFM(JL,JK) = PCFM(JL,JK) +  ZKCLD
-        PCFM(JL,JK) = PCFM(JL,JK) + ppe_PRANDTL * ZKCLD
+        PCFM(JL,JK) = PCFM(JL,JK) +  ZKCLD
+        !PCFM(JL,JK) = PCFM(JL,JK) + ppe_PRANDTL * ZKCLD
         !>>>mirfan
 
       ENDIF
@@ -485,8 +485,8 @@ DO JK = KLEV-1, 1, -1
       ENDIF
       PCFH(JL,JK) = ZKH
       !<<<mirfan
-      !PCFM(JL,JK) = ZKH
-      PCFM(JL,JK) = ZKH * ppe_PRANDTL
+      PCFM(JL,JK) = ZKH
+      !PCFM(JL,JK) = ZKH * ppe_PRANDTL
       !>>>mirfan
 
     ENDIF

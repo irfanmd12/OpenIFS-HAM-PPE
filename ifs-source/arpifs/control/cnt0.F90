@@ -174,7 +174,7 @@ IF (NCONF /= 903 .AND. NCONF /= 904) THEN
   !*       1.3   Setups after main array allocations
 
 
-
+  CALL PPE_INIT(YRMODEL) !casve: initialization for PPEs
   CALL SU0YOMB(YLFPOS,YRGEOMETRY,YRFIELDS,YRMTRAJ,YRMODEL,YLJOT,YVARBC,YLTCV,YLTCV_BGC,YLODB)
 
 ELSE
