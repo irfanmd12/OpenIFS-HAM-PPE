@@ -542,8 +542,8 @@ ASSOCIATE( &
          & RRHTAB         => YREAERSNK%RRHTAB,                     &
          & RNICE          => YRECLDP%RNICE,                        & !default for ICNC
          & RCLDMAX        => YRECLDP%RCLDMAX,                      & !max cloud value
-         & LAERICESED     => YDECLDP%LAERICESED,                   &
-         & LAERICEAUTO    => YDECLDP%LAERICEAUTO,                  &
+         & LAERICESED     => YRECLDP%LAERICESED,                   &
+         & LAERICEAUTO    => YRECLDP%LAERICEAUTO,                  &
          & NSTART         => YDRIP%NSTART                          ) 
 
 ! & NINDSCAV=>YREAERATM%NINDSCAV, NTSCAV=>YREAERATM%NTSCAV, &
@@ -1125,7 +1125,7 @@ ENDDO
     ENDIF
 
     !--> Calculation of ice effective radii (Note: already done if NCLOUDACT=1 *and* (LAERICESED .OR. LAERICEAUTO) )
-    IF (NOT (NCLOUDACT==1 .AND. (LAERICESED .OR. LAERICEAUTO) )) THEN
+    IF (.NOT. (NCLOUDACT==1 .AND. (LAERICESED .OR. LAERICEAUTO) )) THEN
       CALL ICE_EFFECTIVE_RADIUS(YRERAD, YDSPP_CONFIG, KIDIA, KFDIA, KLON, KLEV, &
            &  PRSF1, PTP, ZAP, PIP, PSP, PGEMU, & ! pressure, temp, cloud fr., IWC, SWC, sine of latitude
            &  reffi(1:KLON,1:KLEV,ZKROW)) ! ice effective radius (updated to mo_activ variable 'reffi' which used in mo_ham_wetdep)
