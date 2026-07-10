@@ -874,7 +874,7 @@ CONTAINS
        pxtm1,         ppd_hl,                                    &
        aer_tau_sw_vr, aer_piz_sw_vr, aer_cg_sw_vr, aer_tau_lw_vr, rwet_m7, &
        & ldiag_aeropt, kb_diag, ntype_diaf, &
-       & lambda_diag, zaer_tau_diag, zaer_ssa_diag, zaer_asym_diag, tau_modesum_550)
+       & lambda_diag, zaer_tau_diag, zaer_ssa_diag, zaer_asym_diag, tau_modesum_550, ssa_modesum_550)
     ! *ham_rad* calculates optical properties for
     !            aerosol distributions from look-up
     !            tables.
@@ -948,7 +948,7 @@ CONTAINS
     real(dp),intent(inout) :: zaer_tau_diag(kbdim,klev,kb_diag)
     real(dp),intent(inout) :: zaer_ssa_diag(kbdim,klev,kb_diag)
     real(dp),intent(inout) :: zaer_asym_diag(kbdim,klev,kb_diag)
-    REAL(dp), intent(inout) :: tau_modesum_550(kbdim,nclass)                ! casve: added 550 nm mode-spec diagnostics
+    REAL(dp), intent(inout) :: tau_modesum_550(kbdim,klev,kb_diag,nclass), ssa_modesum_550(kbdim,klev,kb_diag,nclass) ! casve: added 550 nm mode-spec diagnostics
 
     REAL(dp) :: sigma_diag(kbdim,klev,kb_diag,nclass),    &
                 omega_diag(kbdim,klev,kb_diag,nclass), &
@@ -1456,15 +1456,6 @@ CONTAINS
           END IF
        END DO
 
-       !--- casve: Diagnose AOD 550 nm (jwv=23) for all mode:
-       !tau_modesum_550(1:kproma,1:nclass) = 0.0_dp
-
-       
-       DO jclass=1, nclass
-         DO jk=1, klev
-           tau_modesum_550(1:kproma,jclass)= tau_modesum_550(1:kproma,jclass) + zaer_tau_sw_vr(1:kproma,jk,15,jclass)
-         END DO
-       END DO
 
        !--- Calculation of weighted properties and vertical reordering to RRTM structure:
 
@@ -1501,7 +1492,7 @@ CONTAINS
                IF (zaer_ssa_diag(jl,jk,jwv) > THRESHOLD) THEN 
                  zaer_asym_diag(jl,jk,jwv) = zaer_asym_diag(jl,jk,jwv)/zaer_ssa_diag(jl,jk,jwv)
                  zaer_ssa_diag(jl,jk,jwv)  = zaer_ssa_diag(jl,jk,jwv)/ zaer_tau_diag(jl,jk,jwv)
-                END IF
+               END IF
              END DO
           END DO
 
@@ -1510,6 +1501,26 @@ CONTAINS
     END IF
     END IF ! ldiag_aeropt
 
+    !--- casve: Diagnose AOD 550 nm (jwv=Nwv_sw+1) for all mode:
+    !--- casve: Diagnose AOD 550 nm (jwv=Nwv_sw+1) for all modes
+    tau_modesum_550(1:kproma,1:klev,1:kb_diag,1:nclass) = 0.0_dp
+    ssa_modesum_550(1:kproma,1:klev,1:kb_diag,1:nclass) = 0.0_dp
+    DO jwv=1, kb_diag 
+    DO jl = 1, kproma
+      DO jk = 1, klev
+        DO jclass = 1, nclass
+          tau_modesum_550(jl,jk,jwv,jclass) = zaer_tau_diag_vr(jl,jk,jwv,jclass)
+
+          IF (tau_modesum_550(jl,jk,jwv,jclass) > EPSILON(1.0_dp)) THEN
+            ssa_modesum_550(jl,jk,jwv,jclass) = zaer_tau_diag_vr(jl,jk,jwv,jclass) * omega_diag(jl,jk,jwv,jclass)
+          ELSE
+            ssa_modesum_550(jl,jk,jwv,jclass) = 0.0_dp
+          END IF
+
+        END DO
+      END DO
+    END DO
+    END DO
 
     !--- 4) Set echam fields to zero for diagnostic aerosol radiative properties only:
 
@@ -1519,6 +1530,7 @@ CONTAINS
        aer_piz_sw_vr(1:kproma,:,:) = 0.0_dp
        aer_cg_sw_vr(1:kproma,:,:)  = 0.0_dp
     END IF
+
 
   END SUBROUTINE ham_rad
 

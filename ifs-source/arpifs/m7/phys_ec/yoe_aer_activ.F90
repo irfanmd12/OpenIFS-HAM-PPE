@@ -657,6 +657,9 @@ CONTAINS
 
             !eehol: any numb con, diam to be over threshold
             IF ( ANY(TPI(:) .GE. ZEPS) .AND. ANY(DPGI(:) .GE. 1e-9_JPRB) ) THEN
+
+            !eehol: any numb con, diam to be over threshold
+            IF ( ANY(TPI(:) .GE. ZEPS) .AND. ANY(DPGI(:) .GE. 1e-9_JPRB) ) THEN
          
                ! Convert aerosol data into CCN, fill BOX object
                CALL CCNSPEC (TPI,DPGI,SIGI,MODEI,TPARC,PPARC,NSOL-1,AKKI,A,B,ACCOM,BOX)
@@ -717,8 +720,12 @@ CONTAINS
                ! convert Smax to %
                PSMAX(JL,JK) = 100._JPRB * SMAX
 <<<<<<< HEAD
+<<<<<<< HEAD
              END IF
 =======
+=======
+             END IF
+>>>>>>> 6d2b9c0 (Save work before upstream update)
                !<<<mirfan
                !-------------------------------------------------
                ! CCN evaluated at predicted Smax
