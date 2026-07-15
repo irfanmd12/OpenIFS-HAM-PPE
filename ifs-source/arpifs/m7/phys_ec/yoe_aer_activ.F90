@@ -439,24 +439,17 @@ CONTAINS
     ! Seinfeld and Pandis, Atmospheric Chemistry and Physics, Second Edition (referred to as SP)
     ! Morales and Nenes, JGR, D18220, 2010
 
-    USE YOMCST,              ONLY: RG, RPI
-    USE YOMLUN,              ONLY: NULOUT
-    USE TM5M7_DATA,          ONLY: NMOD, NSOL, DDUST, DNACL, &
-                                 & DOC, DBC, DH2SO4, DNA2SO4, DNH4NO3, DMSA, &
-                                 & NH4NO3_FACTOR, Kap_su,Kap_pom,Kap_soa,    &
-                                 & Kap_bc,Kap_ss,Kap_du,Kap_na2so4,Kap_msa,    &
-                                 & Kap_no3, WSO4, WH2SO4, WNACL, WNA2SO4,    &
-                                 & WH2O, WDAIR
-    USE MO_HAM_M7CTL,        ONLY: CMR2RAM, SIGMA, SIGMALN       
-   !  USE YOE_AERO_M7_DATA,    ONLY: NMOD, NSOL, SIGMA, SIGMALN, CMR2RAM, &
-   !       & DH2SO4, DBC, DOC, DNACL, DDUST, &
-   !       & DNA2SO4, DNH4NO3, DMSA, NH4NO3_FACTOR, &
-   !       & PPKAPPA_H2SO4, PPKAPPA_NACL, PPKAPPA_NA2SO4, &
-   !       & PPKAPPA_BC, PPKAPPA_OC, PPKAPPA_DU, &
-   !       & PPKAPPA_NH4NO3, PPKAPPA_MSA, &
-   !       & WSO4, WH2SO4, WNACL, WNA2SO4, &
-   !       & WH2O, WDAIR
-    USE ND_PARAM, ONLY: CCNSPEC, PDFACTIV, NDPARAM, CALC_CCN_SPECTRA
+    USE YOMCST,        ONLY: RG, RPI
+    USE YOMLUN,        ONLY: NULOUT
+    USE TM5M7_DATA,    ONLY: NMOD, NSOL, DDUST, DNACL, &
+                           & DOC, DBC, DH2SO4, DNA2SO4, DNH4NO3, DMSA, &
+                           & NH4NO3_FACTOR, Kap_su,Kap_pom,Kap_soa,    &
+                           & Kap_bc,Kap_ss,Kap_du,Kap_na2so4,Kap_msa,    &
+                           & Kap_no3, WSO4, WH2SO4, WNACL, WNA2SO4,    &
+                           & WH2O, WDAIR
+    USE MO_HAM_M7CTL,  ONLY: CMR2RAM, SIGMA, SIGMALN
+    USE MO_KIND,       ONLY: THRESHOLD
+    USE ND_PARAM,      ONLY: CCNSPEC, PDFACTIV, NDPARAM, CALC_CCN_SPECTRA
     !<<<mirfan
     USE ppe_vars, ONLY: ppe_scale_NACT   ! PPE scaling factor for activated CDNC
     !>>> mirfan  
@@ -658,8 +651,6 @@ CONTAINS
             !eehol: any numb con, diam to be over threshold
             IF ( ANY(TPI(:) .GE. ZEPS) .AND. ANY(DPGI(:) .GE. 1e-9_JPRB) ) THEN
 
-            !eehol: any numb con, diam to be over threshold
-            IF ( ANY(TPI(:) .GE. ZEPS) .AND. ANY(DPGI(:) .GE. 1e-9_JPRB) ) THEN
          
                ! Convert aerosol data into CCN, fill BOX object
                CALL CCNSPEC (TPI,DPGI,SIGI,MODEI,TPARC,PPARC,NSOL-1,AKKI,A,B,ACCOM,BOX)
@@ -719,13 +710,7 @@ CONTAINS
 
                ! convert Smax to %
                PSMAX(JL,JK) = 100._JPRB * SMAX
-<<<<<<< HEAD
-<<<<<<< HEAD
-             END IF
-=======
-=======
-             END IF
->>>>>>> 6d2b9c0 (Save work before upstream update)
+
                !<<<mirfan
                !-------------------------------------------------
                ! CCN evaluated at predicted Smax
@@ -750,8 +735,7 @@ CONTAINS
 
                !END IF
                !>>> mirfan
-            END IF
->>>>>>> a04601b (added Cloud PPEs (not finnished))
+             END IF
           END IF ! LCLOUD
        END DO !jl
     END DO !jk

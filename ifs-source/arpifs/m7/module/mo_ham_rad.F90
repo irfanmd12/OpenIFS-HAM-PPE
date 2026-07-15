@@ -1505,21 +1505,21 @@ CONTAINS
     !--- casve: Diagnose AOD 550 nm (jwv=Nwv_sw+1) for all modes
     tau_modesum_550(1:kproma,1:klev,1:kb_diag,1:nclass) = 0.0_dp
     ssa_modesum_550(1:kproma,1:klev,1:kb_diag,1:nclass) = 0.0_dp
-    DO jwv=1, kb_diag 
-    DO jl = 1, kproma
-      DO jk = 1, klev
-        DO jclass = 1, nclass
-          tau_modesum_550(jl,jk,jwv,jclass) = zaer_tau_diag_vr(jl,jk,jwv,jclass)
+    DO JCLASS = 1, NCLASS
+      DO JWV = 1, KB_DIAG
+        DO JK = 1, KLEV
+          DO JL = 1, KPROMA
 
-          IF (tau_modesum_550(jl,jk,jwv,jclass) > EPSILON(1.0_dp)) THEN
-            ssa_modesum_550(jl,jk,jwv,jclass) = zaer_tau_diag_vr(jl,jk,jwv,jclass) * omega_diag(jl,jk,jwv,jclass)
-          ELSE
-            ssa_modesum_550(jl,jk,jwv,jclass) = 0.0_dp
-          END IF
+            tau_modesum_550(JL,JK,JWV,JCLASS) = &
+            zaer_tau_diag_vr(JL,JK,JWV,JCLASS)
 
+            ssa_modesum_550(JL,JK,JWV,JCLASS) = &
+            zaer_tau_diag_vr(JL,JK,JWV,JCLASS) * &
+            omega_diag(JL,JK,JWV,JCLASS)
+
+          END DO
         END DO
       END DO
-    END DO
     END DO
 
     !--- 4) Set echam fields to zero for diagnostic aerosol radiative properties only:
