@@ -83,7 +83,9 @@ USE PPE_vars, ONLY: &
      ppe_RSNOWLIN1, &
      ppe_RVICE, &
      ppe_RHCRIT_SFC, &
-     ppe_RHCRIT_ALOFT
+     ppe_RHCRIT_ALOFT, &
+     ppe_CCRAUT_LWP_EXPO, &
+     ppe_CCRAUT_CDNC_EXPO
 !>>> mirfan
 
 IMPLICIT NONE
@@ -236,6 +238,8 @@ LCLDBUD_TIMEINT => YDECLDP%LCLDBUD_TIMEINT
 !<<<mirfan: Cloud PPE variable - PPE injection 
 !WRITE(1340,*) 'ppe_RCL_INHOMOGAUT = ', ppe_RCL_INHOMOGAUT, "ppe_RVICE= ", ppe_RVICE, "ppe_RHCRIT_ALOFT= ", ppe_RHCRIT_ALOFT
 YDECLDP%RCL_INHOMOGAUT = ppe_RCL_INHOMOGAUT
+YDECLDP%RCL_KKBAUQ = ppe_CCRAUT_LWP_EXPO
+YDECLDP%RCL_KKBAUN = ppe_CCRAUT_CDNC_EXPO
 YDECLDP%RVICE = ppe_RVICE
 !WRITE(NULOUT,'("PPE: RVICE =",E12.4)') YDECLDP%RVICE
 YDECLDP%RAMID = ppe_RHCRIT_ALOFT
@@ -439,8 +443,13 @@ RCL_EFF_RACW = 0.7_JPRB ! Efficiency of cloud droplet collection by rain drop
 RCL_KKAAC  = 67._JPRB   ! s-1
 RCL_KKBAC  = 1.15_JPRB
 RCL_KKAAU  = 1350._JPRB ! s-1
-RCL_KKBAUQ = 2.47_JPRB
-RCL_KKBAUN = -1.79_JPRB
+!<<<mirfanPE implementation
+! LWP and CDNC exponents for the Khairoutdinov & Kogan autoconversion
+! scheme are now provided through the PPE namelist (YDECLDP) instead
+! of using the hard-coded default values (2.47 and -1.79).
+!RCL_KKBAUQ = 2.47_JPRB
+!RCL_KKBAUN = -1.79_JPRB
+!>>>mirfan
 RCL_KK_CLOUD_NUM_SEA  =  50._JPRB ! cm-3
 RCL_KK_CLOUD_NUM_LAND = 300._JPRB ! cm-3
 ! default false: use constant ZEaut, ZEacc

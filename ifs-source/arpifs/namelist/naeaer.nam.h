@@ -42,6 +42,8 @@ NAMELIST/NAEAER/&
   &	scale_dms_reactions	,	&
   &	scale_vertical_velocity	,	&
   &	ppe_RCL_INHOMOGAUT	,	&
+  &     ppe_CCRAUT_LWP_EXPO     ,       &
+  &     ppe_CCRAUT_CDNC_EXPO    ,       &
   &	ppe_RSNOWLIN1		,	&
   &	ppe_RVICE		,	&
   &	ppe_RHCRIT_SFC		,	&

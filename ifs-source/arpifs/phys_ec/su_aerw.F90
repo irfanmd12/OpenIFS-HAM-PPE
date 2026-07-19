@@ -127,6 +127,8 @@ REAL(KIND=JPRB), POINTER :: RAERDUB, RDDUAER(:), RFCTDUR, RFCTSSR, RLATVOL,&
  &	scale_dms_reactions	,	&
  &	scale_vertical_velocity	,	&
  &	ppe_RCL_INHOMOGAUT	,	&
+ &      ppe_CCRAUT_LWP_EXPO     ,       &
+ &      ppe_CCRAUT_CDNC_EXPO    ,       &
  &	ppe_RSNOWLIN1		,	&
  &	ppe_RVICE		,	&
  &	ppe_RHCRIT_SFC		,	&
@@ -287,6 +289,8 @@ scale_so2_reactions	=>	YDEAERATM%scale_so2_reactions
 scale_dms_reactions	=>	YDEAERATM%scale_dms_reactions
 scale_vertical_velocity	=>	YDEAERATM%scale_vertical_velocity
 ppe_RCL_INHOMOGAUT	=>	YDEAERATM%ppe_RCL_INHOMOGAUT
+ppe_CCRAUT_LWP_EXPO     =>      YDEAERATM%ppe_CCRAUT_LWP_EXPO
+ppe_CCRAUT_CDNC_EXPO    =>      YDEAERATM%ppe_CCRAUT_CDNC_EXPO
 ppe_RSNOWLIN1		=>	YDEAERATM%ppe_RSNOWLIN1
 ppe_RVICE		=>	YDEAERATM%ppe_RVICE
 ppe_RHCRIT_SFC		=>	YDEAERATM%ppe_RHCRIT_SFC
@@ -444,6 +448,8 @@ IF (NAERO == 0) THEN
   scale_dms_reactions	=1._JPRB
   scale_vertical_velocity	=1._JPRB
   ppe_RCL_INHOMOGAUT	=1._JPRB
+  ppe_CCRAUT_LWP_EXPO   =1._JPRB
+  ppe_CCRAUT_CDNC_EXPO  =1._JPRB
   ppe_RSNOWLIN1	=1._JPRB
   ppe_RVICE	=1._JPRB
   ppe_RHCRIT_SFC	=1._JPRB
@@ -454,7 +460,6 @@ IF (NAERO == 0) THEN
   ppe_RCLOUD_FRAC_STD	=1._JPRB
   ppe_PRANDTL	=1._JPRB
   ppe_scale_NACT	=1._JPRB
-
 
 
   LAERINIT = .FALSE.
@@ -519,7 +524,7 @@ ELSE
   LAERNITRATE = .FALSE.
   LDRYDEPVEL_DYN=.FALSE.
 
-  !eehol: add PPE weights
+  !casve: add PPE weights
   scale_emi_so2	=1._JPRB
   scale_emi_ant_bc	=1._JPRB
   scale_emi_bb_bc	=1._JPRB
@@ -543,6 +548,8 @@ ELSE
   scale_dms_reactions	=1._JPRB
   scale_vertical_velocity	=1._JPRB
   ppe_RCL_INHOMOGAUT	=1._JPRB
+  ppe_CCRAUT_LWP_EXPO   =1._JPRB
+  ppe_CCRAUT_CDNC_EXPO  =1._JPRB
   ppe_RSNOWLIN1	=1._JPRB
   ppe_RVICE	=1._JPRB
   ppe_RHCRIT_SFC	=1._JPRB
@@ -553,9 +560,6 @@ ELSE
   ppe_RCLOUD_FRAC_STD	=1._JPRB
   ppe_PRANDTL	=1._JPRB
   ppe_scale_NACT	=1._JPRB
-
-
-
 
   REPSCAER=1.E-20_JPRB ! minimum value for AOD
 
@@ -707,6 +711,8 @@ ELSE
   scale_dms_reactions	=1._JPRB
   scale_vertical_velocity	=1._JPRB
   ppe_RCL_INHOMOGAUT	=1._JPRB
+  ppe_CCRAUT_LWP_EXPO   =1._JPRB
+  ppe_CCRAUT_CDNC_EXPO  =1._JPRB
   ppe_RSNOWLIN1	=1._JPRB
   ppe_RVICE	=1._JPRB
   ppe_RHCRIT_SFC	=1._JPRB
@@ -717,7 +723,6 @@ ELSE
   ppe_RCLOUD_FRAC_STD	=1._JPRB
   ppe_PRANDTL	=1._JPRB
   ppe_scale_NACT	=1._JPRB
-
 
   ! LAERINIT =.FALSE. -> RCHG FIXME (is this needed)
 
@@ -1172,6 +1177,8 @@ IF (NACTAERO > 0) THEN
   WRITE(UNIT=NULOUT,FMT='(''	scale_dms_reactions	= '',E10.3)')  	scale_dms_reactions
   WRITE(UNIT=NULOUT,FMT='(''	scale_vertical_velocity	= '',E10.3)')  	scale_vertical_velocity
   WRITE(UNIT=NULOUT,FMT='(''	ppe_RCL_INHOMOGAUT	= '',E10.3)')  	ppe_RCL_INHOMOGAUT
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_CCRAUT_LWP_EXPO	= '',E10.3)')  	ppe_CCRAUT_LWP_EXPO
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_CCRAUT_CDNC_EXPO	= '',E10.3)')  	ppe_CCRAUT_CDNC_EXPO
   WRITE(UNIT=NULOUT,FMT='(''	ppe_RSNOWLIN1	= '',E10.3)')  	ppe_RSNOWLIN1
   WRITE(UNIT=NULOUT,FMT='(''	ppe_RVICE	= '',E10.3)')  	ppe_RVICE
   WRITE(UNIT=NULOUT,FMT='(''	ppe_RHCRIT_SFC	= '',E10.3)')  	ppe_RHCRIT_SFC
@@ -1209,6 +1216,8 @@ IF (NACTAERO > 0) THEN
   WRITE(UNIT=NULOUT,FMT='(''	scale_dms_reactions	= '',E10.3)')  	scale_dms_reactions
   WRITE(UNIT=NULOUT,FMT='(''	scale_vertical_velocity	= '',E10.3)')  	scale_vertical_velocity
   WRITE(UNIT=NULOUT,FMT='(''	ppe_RCL_INHOMOGAUT	= '',E10.3)')  	ppe_RCL_INHOMOGAUT
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_CCRAUT_LWP_EXPO	= '',E10.3)')  	ppe_CCRAUT_LWP_EXPO
+  WRITE(UNIT=NULOUT,FMT='(''	ppe_CCRAUT_CDNC_EXPO	= '',E10.3)')  	ppe_CCRAUT_CDNC_EXPO
   WRITE(UNIT=NULOUT,FMT='(''	ppe_RSNOWLIN1	= '',E10.3)')  	ppe_RSNOWLIN1
   WRITE(UNIT=NULOUT,FMT='(''	ppe_RVICE	= '',E10.3)')  	ppe_RVICE
   WRITE(UNIT=NULOUT,FMT='(''	ppe_RHCRIT_SFC	= '',E10.3)')  	ppe_RHCRIT_SFC

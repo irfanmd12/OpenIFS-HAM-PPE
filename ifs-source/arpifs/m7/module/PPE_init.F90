@@ -44,6 +44,8 @@ USE PPE_vars, ONLY: scale_emi_so2 ,	&
 &	scale_dms_reactions	,	&
 &	scale_vertical_velocity	,	&
 &	ppe_RCL_INHOMOGAUT	,	&
+&       ppe_CCRAUT_LWP_EXPO     ,       &
+&       ppe_CCRAUT_CDNC_EXPO    ,       &
 &	ppe_RSNOWLIN1		,	&
 &	ppe_RVICE		,	&
 &	ppe_RHCRIT_SFC		,	&
@@ -107,6 +109,8 @@ scale_so2_reactions	=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_so2_reactions
 scale_dms_reactions	=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_dms_reactions
 scale_vertical_velocity	=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_vertical_velocity
 ppe_RCL_INHOMOGAUT	=	YDMODEL%YRML_PHY_RAD%YREAERATM%	ppe_RCL_INHOMOGAUT
+ppe_CCRAUT_LWP_EXPO     =       YDMODEL%YRML_PHY_RAD%YREAERATM% ppe_CCRAUT_LWP_EXPO
+ppe_CCRAUT_CDNC_EXPO    =       YDMODEL%YRML_PHY_RAD%YREAERATM% ppe_CCRAUT_CDNC_EXPO
 ppe_RSNOWLIN1		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	ppe_RSNOWLIN1
 ppe_RVICE		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	ppe_RVICE
 ppe_RHCRIT_SFC		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	ppe_RHCRIT_SFC

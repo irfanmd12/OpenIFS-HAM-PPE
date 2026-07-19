@@ -50,6 +50,8 @@ MODULE PPE_vars
   !==================================================
   REAL(KIND=JPRB), PUBLIC :: ppe_scale_NACT                     ! Scale factor for activated aerosols
   REAL(KIND=JPRB), PUBLIC :: ppe_RCL_INHOMOGAUT                 ! Stratiform autoconversion (ZEAUT)
+  REAL(KIND=JPRB), PUBLIC :: ppe_CCRAUT_LWP_EXPO            ! LWP exponent in Khairoutdinov & Kogan autoconversion scheme
+  REAL(KIND=JPRB), PUBLIC :: ppe_CCRAUT_CDNC_EXPO           ! CDNC exponent in Khairoutdinov & Kogan autoconversion scheme
   REAL(KIND=JPRB), PUBLIC :: ppe_RSNOWLIN1                      ! Snow aggregation threshold (kg kg-1)
   REAL(KIND=JPRB), PUBLIC :: ppe_RVICE                          ! Ice particle fall-speed scaling factor
   REAL(KIND=JPRB), PUBLIC :: ppe_RCLOUD_FRAC_STD                ! Cloud heterogeneity factor
