@@ -81,7 +81,6 @@ ELSE
   ZYEAR = GET_YEAR(YDRIP)
 ENDIF
 
-
 !*         1     SURFACE GREENHOUSE GAS CONCENTRATIONS FROM FILE
 !                -----------------------------------------------
 
@@ -104,7 +103,14 @@ ENDIF
 CALL YGHGTIMESERIES%GET(ZYEAR, ZCO2, ZCH4, ZN2O, ZCFC11, ZCFC12, ZHCFC22, ZCCL4)
 
 ZNO2 = 500.E-13_JPRB ! Note that NO2 is not represented in RRTM so it is just a placeholder
-  
+! casve: CMIP6 fixed 2025 GHG MMPPE
+ZCO2 = 424.98E-6_JPRB
+ZCH4 = 1967.6E-9_JPRB
+ZN2O = 339.55E-9_JPRB
+ZCFC11 = 214.78E-12_JPRB
+ZCFC12 = 479.92E-12_JPRB
+! casve: end
+
 WRITE(NULOUT,'(a,f0.3,a)') 'UPDRGAS: Surface greenhouse gas concentrations for decimal year ', ZYEAR, ':'
 WRITE(NULOUT,'(a,f0.2,a,f0.2,a,f0.2,a,f0.2,a,f0.2,a,f0.2,a,f0.2,a)') 'UPDRGAS:   CO2 = ',ZCO2*1.E6, ' ppmv, CH4 = ',ZCH4*1.E9, &
      &  ' ppbv, N2O = ',ZN2O*1.E9,' ppbv, CFC11 = ',ZCFC11*1.E12,' pptv, CFC12 = ',ZCFC12*1.E12, ' pptv, HCFC22 = ', &

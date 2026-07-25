@@ -487,10 +487,12 @@ DO JK=KLEV-1,3,-1
              !write(1342,*) "ppe_ENT_DEEP= ", ppe_ENT_DEEP
              ZXENTRORG = ZXENTRORG * ppe_ENT_DEEP
           ENDIF
-         !>>>mirfan
+          !>>>mirfan
+          !write(*,*) ZXENTRORG, ZOENTR(JL) !mirfan: ppe debug
           ZOENTR(JL)=-ZXENTRORG*(MIN(1.0_JPRB,PQEN(JL,JK)/PQSEN(JL,JK))-1.0_JPRB)*&
           &(PGEOH(JL,JK)-PGEOH(JL,JK+1))*ZRG
           ZOENTR(JL)=MIN(0.4_JPRB,ZOENTR(JL))*PMFU(JL,JK+1)
+          !write(*,*) ZXENTRORG, ZOENTR(JL) !mirfan: ppe debug
         ENDIF
         IF(JK < KCBOT(JL)) THEN
           ZMFMAX=(PAPH(JL,JK)-PAPH(JL,JK-1))*ZCONS2
@@ -676,13 +678,18 @@ DO JK=KLEV-1,3,-1
               ZXENTRORG=ENTRORG*EXP(PN1ENTRORG%MU(1)+PN1ENTRORG%XMAG(1)*PGP2DSPP(JL, IPENTRORG))
             ELSE
               ZXENTRORG=ENTRORG
-            ENDIF
-            ZOENTR(JL)=ZXENTRORG*(0.3_JPRB-(MIN(1.0_JPRB,PQEN(JL,JK-1)/PQSEN(JL,JK-1))-1.0_JPRB))*&
+           ENDIF
+           !<<<mirfan: apply deep convection PPE to the upper-cloud calculation
+           IF (KTYPE(JL) == 1) THEN
+              ZXENTRORG = ZXENTRORG * ppe_ENT_DEEP
+           ENDIF
+           !>>>mirfan
+           ZOENTR(JL)=ZXENTRORG*(0.3_JPRB-(MIN(1.0_JPRB,PQEN(JL,JK-1)/PQSEN(JL,JK-1))-1.0_JPRB))*&
               &(PGEOH(JL,JK-1)-PGEOH(JL,JK))*ZRG*MIN(1.0_JPRB,PQSEN(JL,JK)/PQSEN(JL,IKB))**3
-            ZOENTR(JL)=MIN(0.4_JPRB,ZOENTR(JL))*PMFU(JL,JK)
-          ELSE
-            ZOENTR(JL)=0.0_JPRB
-          ENDIF
+           ZOENTR(JL)=MIN(0.4_JPRB,ZOENTR(JL))*PMFU(JL,JK)
+        ELSE
+           ZOENTR(JL)=0.0_JPRB
+        ENDIF
 
            ! Erase values if below departure level
           IF ( JK > KDPL(JL) ) THEN

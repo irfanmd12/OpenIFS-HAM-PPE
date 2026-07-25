@@ -2099,8 +2099,15 @@ DO JK=NCLDTOP,KLEV
 
         ! Autoconversion
         ZRAINAUT(JL)  = ZEAUT*ZA(JL,JK)*PTSPHY* &
-     &                  RCL_KKAAU * ZLIQCLD(JL)**RCL_KKBAUQ * ZCONST**RCL_KKBAUN
+             &                  RCL_KKAAU * ZLIQCLD(JL)**RCL_KKBAUQ * ZCONST**RCL_KKBAUN
 
+       ! IF (JL == 1 .AND. JK == 1) THEN
+       !    WRITE(*,'(A,F8.3)') 'RCL_KKAAU  = ', RCL_KKAAU
+       !    WRITE(*,'(A,F8.3)') 'RCL_KKBAUQ = ', RCL_KKBAUQ
+       !    WRITE(*,'(A,F8.3)') 'RCL_KKBAUN = ', RCL_KKBAUN
+       ! END IF
+
+               
         ZRAINAUT(JL) = MIN(ZRAINAUT(JL),ZQXFG(JL,NCLDQL))
         IF (ZRAINAUT(JL) < ZEPSEC) ZRAINAUT(JL) = 0.0_JPRB
 
@@ -2153,7 +2160,16 @@ DO JK=NCLDTOP,KLEV
       ELSEIF (IWARMRAIN == 3) THEN
         
         ! (zqxfg taken out and zliqcld=zqxfg/za, so multiply by 1/za
-        !  and za cancels out) 
+         !  and za cancels out)
+        !<<<mirfan: PPE debug
+        !IF (JL == 1 .AND. JK == 1) THEN
+        !   WRITE(*,'(A,F8.3)') 'RCL_KKAAU  = ', RCL_KKAAU
+        !   WRITE(*,'(A,F8.3)') 'RCL_KKBAUQ = ', RCL_KKBAUQ
+        !   WRITE(*,'(A,F8.3)') 'RCL_KKBAUN = ', RCL_KKBAUN
+        !END IF
+        !>>>mirfan
+
+        
         ZRAINAUT(JL) = ZEAUT*PTSPHY* &
      &                 RCL_KKAAU * ZLIQCLD(JL)**(RCL_KKBAUQ-1.0_JPRB) &
      &                 * ZCONST**RCL_KKBAUN
@@ -2269,12 +2285,15 @@ DO JK=NCLDTOP,KLEV
     ZSIGK=PAP(JL,JK)/PAPH(JL,KLEV+1)
     ! Increase RHcrit to 1.0 towards the surface (eta>0.8)
     !<<<mirfan: add PPE (ppe_RHCRIT_SFC - ZXRAMID)
-    !IF(ZSIGK > 0.8_JPRB) THEN
+    IF(ZSIGK > 0.8_JPRB) THEN
        !ZRHC = ZXRAMID + (1.0_JPRB - ZXRAMID) * & 
             !((ZSIGK-0.8_JPRB)/0.2_JPRB)**2
-       ZRHC=ZXRAMID+(1.0_JPRB-ZXRAMID)*((ZSIGK-0.8_JPRB)/0.2_JPRB)**2
+       !ZRHC=ZXRAMID+(1.0_JPRB-ZXRAMID)*((ZSIGK-0.8_JPRB)/0.2_JPRB)**2
+       ZRHC = ZXRAMID + (ppe_RHCRIT_SFC - ZXRAMID) * &
+          ((ZSIGK-0.8_JPRB)/0.2_JPRB)**2
+    
        !write(1339,*) "ppe_RHCRIT_SFC= ", ppe_RHCRIT_SFC
-    !ENDIF
+    ENDIF
     !>>>mirfan
       !ZRHC=ZXRAMID+(1.0_JPRB-ZXRAMID)*((ZSIGK-0.8_JPRB)/0.2_JPRB)**2
     !ENDIF

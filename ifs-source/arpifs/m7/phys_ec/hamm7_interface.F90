@@ -473,7 +473,9 @@ REAL(KIND=JPRB) :: ZABS_DIAG(KLON,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG), ZASY_
 
 REAL(KIND=JPRB) :: TAU_MODE_550nm(KLON,KLEV,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG,NCLASS)                ! casve: added (550) nm mode-spec diagnostics
 REAL(KIND=JPRB) :: SSA_MODE_550nm(KLON,KLEV,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG,NCLASS)                ! casve: added (550) nm mode-spec diagnostics
-INTEGER(KIND=JPRB) :: JWVMAX, JAOD0, JSSA0, JWV
+REAL(KIND=JPRB) :: ZAOD_MODE(KLON,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG)
+REAL(KIND=JPRB) :: ZSCAT_MODE(KLON,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG)
+INTEGER(KIND=JPIM) :: JWVMAX, JAOD0, JSSA0, JWV
 
 REAL(KIND=JPRB) :: ZTARGET_GZ ! diagnostic of 1km CCN and BC
 REAL(KIND=JPRB) :: W_1KM, ZDENOM
@@ -1701,6 +1703,56 @@ CASE (1)
         & LDIAG_AEROPT,NAERO_WVL_DIAG,YGFL%NAERO_WVL_DIAG_TYPES, &
         & LAMBDA_DIAG, ZAER_TAU_DIAG, ZAER_SSA_DIAG, ZAER_ASYM_DIAG, TAU_MODE_550nm, SSA_MODE_550nm)
    !CALL ham_rad_cache_cleanup
+    CALL HAM_RAD(KFDIA, KLON, KLEV, ZKROW, LWBANDS, NASWBAND, &
+      ZXTM0, PRS1D, ZAER_TAU(:,:,:,1), ZAER_SSA, ZAER_ASYM,   &
+      ZAER_TAU_LW, ZM6RP, LDIAG_AEROPT, NAERO_WVL_DIAG,       &
+      YGFL%NAERO_WVL_DIAG_TYPES, LAMBDA_DIAG,                  &
+      ZAER_TAU_DIAG, ZAER_SSA_DIAG, ZAER_ASYM_DIAG,            &
+      TAU_MODE_550nm, SSA_MODE_550nm)
+
+    ! casve: MMPPE Mode-resolved column AOD and SSA at all diagnostic wavelengths
+
+    DO JCLASS = 2, NCLASS
+
+        ZAOD_MODE(KIDIA:KFDIA,1:JWVMAX) = 0.0_JPRB
+        ZSCAT_MODE(KIDIA:KFDIA,1:JWVMAX) = 0.0_JPRB
+
+        DO JK = 1, KLEV
+            DO JL = KIDIA, KFDIA
+                DO JWV = 1, JWVMAX
+
+                    ZAOD_MODE(JL,JWV) = ZAOD_MODE(JL,JWV) + &
+                        TAU_MODE_550nm(JL,JK,JWV,JCLASS)
+
+                    ZSCAT_MODE(JL,JWV) = ZSCAT_MODE(JL,JWV) + &
+                        SSA_MODE_550nm(JL,JK,JWV,JCLASS)
+
+                END DO
+            END DO
+        END DO
+
+        JAOD0 = (JCLASS - 2) * JWVMAX
+        JSSA0 = (NCLASS - 1) * JWVMAX + JAOD0
+
+        DO JL = KIDIA, KFDIA
+            DO JWV = 1, JWVMAX
+
+                PGFL(JL,JAOD0+JWV,YAEROUT(34)%MP) = &
+                    ZAOD_MODE(JL,JWV)
+
+                IF (ZAOD_MODE(JL,JWV) > EPSILON(1.0_JPRB)) THEN
+                    PGFL(JL,JSSA0+JWV,YAEROUT(34)%MP) = &
+                        ZSCAT_MODE(JL,JWV) / ZAOD_MODE(JL,JWV)
+                ELSE
+                    PGFL(JL,JSSA0+JWV,YAEROUT(34)%MP) = 0.0_JPRB
+                END IF
+
+            END DO
+        END DO
+
+   END DO
+ 
+   ! casve: end MMPPE diag !
 
    DO JK = 1, KLEV
      DO JL = KIDIA,KFDIA
@@ -2201,67 +2253,6 @@ IF(.NOT.LIFSMIN  .AND. .NOT.LIFSTRAJ) THEN
   ! 3D CCN 0.1 0.3
   PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(32)%MP) = ZCCN01(KIDIA:KFDIA,1:KLEV) !CCN 0.100 % 
   PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(33)%MP) = ZCCN03(KIDIA:KFDIA,1:KLEV) !CCN 0.300 % 
-
-  JWVMAX = NAERO_WVL_DIAG
-
-  ! Initialize all AOD and SSA output slots before accumulation.
-  PGFL(KIDIA:KFDIA,:,YAEROUT(34)%MP) = 0.0_JPRB
-
-  DO JCLASS = 2, 7
-
-    JAOD0 = (JCLASS - 2) * JWVMAX
-    JSSA0 = 6 * JWVMAX + (JCLASS - 2) * JWVMAX
-
-    DO JWV = 1, JWVMAX
-      DO JL = KIDIA, KFDIA
-
-        ! Vertically integrated AOD and scattering optical depth.
-        DO JK = 1, KLEV
-
-          IF (TAU_MODE_550nm(JL,JK,JWV,JCLASS) == &
-              TAU_MODE_550nm(JL,JK,JWV,JCLASS)) THEN
-
-            PGFL(JL,JAOD0+JWV,YAEROUT(34)%MP) = &
-              PGFL(JL,JAOD0+JWV,YAEROUT(34)%MP) + &
-              TAU_MODE_550nm(JL,JK,JWV,JCLASS)
-
-          END IF
-
-          IF (SSA_MODE_550nm(JL,JK,JWV,JCLASS) == &
-              SSA_MODE_550nm(JL,JK,JWV,JCLASS)) THEN
-
-            PGFL(JL,JSSA0+JWV,YAEROUT(34)%MP) = &
-              PGFL(JL,JSSA0+JWV,YAEROUT(34)%MP) + &
-              SSA_MODE_550nm(JL,JK,JWV,JCLASS)
-
-          END IF
-
-        END DO
-
-        ! SSA_MODE_550nm contains tau*omega, so divide its column
-        ! sum by the corresponding column AOD.
-        IF (PGFL(JL,JAOD0+JWV,YAEROUT(34)%MP) > 1.0E-12_JPRB) THEN
-
-          PGFL(JL,JSSA0+JWV,YAEROUT(34)%MP) = &
-            PGFL(JL,JSSA0+JWV,YAEROUT(34)%MP) / &
-            PGFL(JL,JAOD0+JWV,YAEROUT(34)%MP)
-
-          ! Column SSA must normally lie between zero and one.
-          IF (PGFL(JL,JSSA0+JWV,YAEROUT(34)%MP) < 0.0_JPRB .OR. &
-              PGFL(JL,JSSA0+JWV,YAEROUT(34)%MP) > 1.0_JPRB) THEN
-            PGFL(JL,JSSA0+JWV,YAEROUT(34)%MP) = 0.0_JPRB
-          END IF
-
-        ELSE
-
-          PGFL(JL,JSSA0+JWV,YAEROUT(34)%MP) = 0.0_JPRB
-
-        END IF
-
-      END DO
-    END DO
-
-  END DO
 
   !   !---------------DUST FIELDS DIAGNOSTICS-----------------------
   ! !** YAEROUT(47) : --

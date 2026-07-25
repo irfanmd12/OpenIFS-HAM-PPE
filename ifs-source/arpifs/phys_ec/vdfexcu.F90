@@ -558,6 +558,10 @@ DO JK = KLEV-1, 1, -1
       ENDIF
     ENDIF
 
+    !<<<mirfan <<< PPE turbulent Prandtl number >>>
+    PCFM(JL,JK) = ppe_PRANDTL * PCFM(JL,JK)
+    !>>>mirfan
+    
 !          DIFFUSION COEFFICIENT FOR HEAT FOR POSTPROCESSING ONLY IN (M2/S)
 
     PKH(JL,JK) = PCFH(JL,JK)*RPLDARE
