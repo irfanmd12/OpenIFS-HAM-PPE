@@ -476,6 +476,7 @@ REAL(KIND=JPRB) :: SSA_MODE_550nm(KLON,KLEV,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DI
 REAL(KIND=JPRB) :: ZAOD_MODE(KLON,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG)
 REAL(KIND=JPRB) :: ZSCAT_MODE(KLON,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG)
 INTEGER(KIND=JPIM) :: JWVMAX, JAOD0, JSSA0, JWV
+INTEGER(KIND=JPIM) :: J355, J550
 
 REAL(KIND=JPRB) :: ZTARGET_GZ ! diagnostic of 1km CCN and BC
 REAL(KIND=JPRB) :: W_1KM, ZDENOM
@@ -1685,8 +1686,7 @@ CASE (1)
 
  CASE (2)
    ! Use HAM codes to calculate optical properties
-   !TAU_MODE_550nm(KIDIA:KFDIA,1:KLEV,1:7) = 0.0_JPRB
-   !SSA_MODE_550nm(KIDIA:KFDIA,1:KLEV,1:7) = 0.0_JPRB
+
    LWBANDS=16
    PRS1D(KIDIA:KFDIA,:) = PRS1(KIDIA:KFDIA,1:KLEV)-PRS1(KIDIA:KFDIA,0:KLEV-1)
 
@@ -1703,56 +1703,6 @@ CASE (1)
         & LDIAG_AEROPT,NAERO_WVL_DIAG,YGFL%NAERO_WVL_DIAG_TYPES, &
         & LAMBDA_DIAG, ZAER_TAU_DIAG, ZAER_SSA_DIAG, ZAER_ASYM_DIAG, TAU_MODE_550nm, SSA_MODE_550nm)
    !CALL ham_rad_cache_cleanup
-    CALL HAM_RAD(KFDIA, KLON, KLEV, ZKROW, LWBANDS, NASWBAND, &
-      ZXTM0, PRS1D, ZAER_TAU(:,:,:,1), ZAER_SSA, ZAER_ASYM,   &
-      ZAER_TAU_LW, ZM6RP, LDIAG_AEROPT, NAERO_WVL_DIAG,       &
-      YGFL%NAERO_WVL_DIAG_TYPES, LAMBDA_DIAG,                  &
-      ZAER_TAU_DIAG, ZAER_SSA_DIAG, ZAER_ASYM_DIAG,            &
-      TAU_MODE_550nm, SSA_MODE_550nm)
-
-    ! casve: MMPPE Mode-resolved column AOD and SSA at all diagnostic wavelengths
-
-    DO JCLASS = 2, NCLASS
-
-        ZAOD_MODE(KIDIA:KFDIA,1:JWVMAX) = 0.0_JPRB
-        ZSCAT_MODE(KIDIA:KFDIA,1:JWVMAX) = 0.0_JPRB
-
-        DO JK = 1, KLEV
-            DO JL = KIDIA, KFDIA
-                DO JWV = 1, JWVMAX
-
-                    ZAOD_MODE(JL,JWV) = ZAOD_MODE(JL,JWV) + &
-                        TAU_MODE_550nm(JL,JK,JWV,JCLASS)
-
-                    ZSCAT_MODE(JL,JWV) = ZSCAT_MODE(JL,JWV) + &
-                        SSA_MODE_550nm(JL,JK,JWV,JCLASS)
-
-                END DO
-            END DO
-        END DO
-
-        JAOD0 = (JCLASS - 2) * JWVMAX
-        JSSA0 = (NCLASS - 1) * JWVMAX + JAOD0
-
-        DO JL = KIDIA, KFDIA
-            DO JWV = 1, JWVMAX
-
-                PGFL(JL,JAOD0+JWV,YAEROUT(34)%MP) = &
-                    ZAOD_MODE(JL,JWV)
-
-                IF (ZAOD_MODE(JL,JWV) > EPSILON(1.0_JPRB)) THEN
-                    PGFL(JL,JSSA0+JWV,YAEROUT(34)%MP) = &
-                        ZSCAT_MODE(JL,JWV) / ZAOD_MODE(JL,JWV)
-                ELSE
-                    PGFL(JL,JSSA0+JWV,YAEROUT(34)%MP) = 0.0_JPRB
-                END IF
-
-            END DO
-        END DO
-
-   END DO
- 
-   ! casve: end MMPPE diag !
 
    DO JK = 1, KLEV
      DO JL = KIDIA,KFDIA
@@ -1790,6 +1740,79 @@ CASE (1)
      END DO
    END DO
 
+   !!!!!! casve: MMPPE Mode-resolved column AOD and SSA at all diagnostic wavelengths !!!!
+   ! Mode-resolved column AOD and SSA at all diagnostic wavelengths
+   !---------------------------------------------------------------
+   ! Find diagnostic wavelength indices for 355 nm and 550 nm
+   !---------------------------------------------------------------
+
+   J355 = 7
+   J550 = 1
+   !WRITE(1447,*) 'NAERO_WVL_DIAG = ', YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG
+
+   !DO JWV = 1, YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG
+   !   WRITE(1557,*) JWV, YDMODEL%YRML_GCONF%YGFL%YAERO_WVL_DIAG_NL(JWV)%IWVL
+   !END DO
+   !---------------------------------------------------------------
+   ! YAEROUT(30): 3-D total aerosol optical depth at 355 nm
+   
+   PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(30)%MP) = ZAER_TAU_DIAG(KIDIA:KFDIA,1:KLEV,J355)
+
+   !---------------------------------------------------------------
+   ! TAU_MODE_550nm = layer extinction optical depth
+   ! SSA_MODE_550nm = layer scattering optical depth = tau * omega
+
+   !---------------------------------------------------------------
+   ! YAEROUT(31) 125:end: vertically integrated 550-nm mode diagnostics
+
+   ! PGFL levels 
+   !   17:22 = AOD for modes 2:7
+   !   23:28 = SSA for modes 2:7
+   !---------------------------------------------------------------
+
+   PGFL(KIDIA:KFDIA,17:28,YAEROUT(31)%MP) = 0.0_JPRB
+
+   DO JCLASS = 2, NCLASS
+
+      ZAOD_MODE(KIDIA:KFDIA,J550)  = 0.0_JPRB
+      ZSCAT_MODE(KIDIA:KFDIA,J550) = 0.0_JPRB
+
+      DO JK = 1, KLEV
+         DO JL = KIDIA, KFDIA
+
+            ZAOD_MODE(JL,J550) = ZAOD_MODE(JL,J550) + &
+                 TAU_MODE_550nm(JL,JK,J550,JCLASS)
+
+            ZSCAT_MODE(JL,J550) = ZSCAT_MODE(JL,J550) + &
+                 SSA_MODE_550nm(JL,JK,J550,JCLASS)
+
+         END DO
+      END DO
+
+      JAOD0 = 15 + JCLASS
+      JSSA0 = 21  + JCLASS
+
+      DO JL = KIDIA, KFDIA
+
+         PGFL(JL,JAOD0,YAEROUT(31)%MP) = &
+              ZAOD_MODE(JL,J550)
+
+         IF (ZAOD_MODE(JL,J550) > 1.0E-12_JPRB) THEN
+
+            PGFL(JL,JSSA0,YAEROUT(31)%MP) = &
+                 ZSCAT_MODE(JL,J550) / ZAOD_MODE(JL,J550)
+
+         ELSE
+
+            PGFL(JL,JSSA0,YAEROUT(31)%MP) = 0.0_JPRB
+
+         END IF
+
+      END DO
+
+   END DO
+
+   !!!!! casve: end MMPPE diag !!!!!!
  END SELECT
 
  ! Impose safety limits
@@ -2074,19 +2097,15 @@ IF(.NOT.LIFSMIN  .AND. .NOT.LIFSTRAJ) THEN
 
   !** YAEROUT(29) : SURFACE EMISSIONS MODIFIED BY DRY DEPOSITION
   
-  !DO JN=1,NTRAC
-  !  PGFL(KIDIA:KFDIA,JN,YAEROUT(39)%MP)=ZXTEMS(KIDIA:KFDIA,JN)
-  !END DO
+  DO JN=1,NTRAC
+    PGFL(KIDIA:KFDIA,JN,YAEROUT(29)%MP)=ZXTEMS(KIDIA:KFDIA,JN)
+  END DO
   
 
-  !** YEAROUT(30) : casve: 3D TAU_390_nm layer optical thickness for MM-PPE
-  !PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(30)%MP) = 0.0_JPRB
-  !PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(31)%MP) = 0.0_JPRB
-  !PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(32)%MP) = 0.0_JPRB
-  !PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(33)%MP) = 0.0_JPRB
+  !** YEAROUT(30) : casve: old 3D TAU_390_nm layer optical thickness for MM-PPE
   !    Note the RRTM-SW specific band ordering:
   !    3.46, 2.79, 2.33, 2.05, 1.78, 1.46, 1.27, 1.01, 0.70, 0.53, 0.39, 0.30, 0.23, 8.02 [um]
-  PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(30)%MP) = PAER_TAU(KIDIA:KFDIA,1:KLEV,11)
+  !PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(30)%MP) = PAER_TAU(KIDIA:KFDIA,1:KLEV,11)
 
   !*** YEAROUT (31): casve MM-PPE diag: 
   !**   1 km SO4 and CCN
