@@ -905,8 +905,8 @@ DUSTOPT: If (NDDUST==8) then
             ustar = (vKarman * PWIND(JL)*100._JPRB) / ( log( ZZ / Z0(JL) ) ) ! cm/s
          ENDIF
 
-         umin2_eff(JL) = scale_emi_du * umin2(JL)
-         IF( Ustar > 0 .AND. (Ustar > umin2_eff(JL) / c_eff(JL)) ) THEN
+         !umin2_eff(JL) = scale_emi_du * umin2(JL) !casve: old friction vel PPE
+         IF( Ustar > 0 .AND. (Ustar > umin2(JL) / c_eff(JL)) ) THEN  !casve: replace umin2 w/ _eff for ppe
 
             !>>> TvN 
             rho_air = SP(JL)/PTL(JL)*airfac ! g/cm3
@@ -1758,10 +1758,10 @@ END IF DUSTOPT
 !!$  ENDDO
 
 !eehol: add old PPE weights
-!emis_number(mode_aci)%d3(KIDIA:KFDIA,KLEV,1) = scale_emi_du*emis_number(mode_aci)%d3(KIDIA:KFDIA,KLEV,1)
-!emis_mass(mode_aci)%d3(KIDIA:KFDIA,KLEV,1)   = scale_emi_du*emis_mass(mode_aci)%d3(KIDIA:KFDIA,KLEV,1)
-!emis_number(mode_coi)%d3(KIDIA:KFDIA,KLEV,1) = scale_emi_du*emis_number(mode_coi)%d3(KIDIA:KFDIA,KLEV,1)
-!emis_mass(mode_coi)%d3(KIDIA:KFDIA,KLEV,1)   = scale_emi_du*emis_mass(mode_coi)%d3(KIDIA:KFDIA,KLEV,1)
+emis_number(mode_aci)%d3(KIDIA:KFDIA,KLEV,1) = scale_emi_du*emis_number(mode_aci)%d3(KIDIA:KFDIA,KLEV,1)
+emis_mass(mode_aci)%d3(KIDIA:KFDIA,KLEV,1)   = scale_emi_du*emis_mass(mode_aci)%d3(KIDIA:KFDIA,KLEV,1)
+emis_number(mode_coi)%d3(KIDIA:KFDIA,KLEV,1) = scale_emi_du*emis_number(mode_coi)%d3(KIDIA:KFDIA,KLEV,1)
+emis_mass(mode_coi)%d3(KIDIA:KFDIA,KLEV,1)   = scale_emi_du*emis_mass(mode_coi)%d3(KIDIA:KFDIA,KLEV,1)
 
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('TM5M7_SRC_DUST',1,ZHOOK_HANDLE)

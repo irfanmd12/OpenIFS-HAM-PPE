@@ -6,3 +6,5 @@
 [INFO]: Create step of build complete, moving onto build
 [INFO]: Build launcher - srun -c 64 --mem=60GB --time=60
 [INFO]: Build command - srun -c 64 --mem=60GB --time=60 ./openifs-bundle build --threads=64 --with-single-precision --init-snan --openifs-only --with-scmec --arch=./arch/ecmwf/hpc2020 --without-single-precision
+[INFO]: build step complete
+[INFO]: See /perm/ecme1723/openifs-48r1/build/build.log for build details
