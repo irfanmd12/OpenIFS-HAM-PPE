@@ -51,8 +51,10 @@ REAL(KIND=JPRB) :: RGRATE
 REAL(KIND=JPRB) :: REPSCAER
 
 !-->casve: add PPE weights
-REAL(KIND=JPRB)  ::	scale_emi_so2
+REAL(KIND=JPRB)  ::	scale_emi_ant_so2
 REAL(KIND=JPRB)  ::	scale_emi_ant_bc
+REAL(KIND=JPRB)  ::	scale_emi_ant_oc
+REAL(KIND=JPRB)  ::	scale_emi_bb_so2
 REAL(KIND=JPRB)  ::	scale_emi_bb_bc
 REAL(KIND=JPRB)  ::	scale_emi_bb_oc
 REAL(KIND=JPRB)  ::	scale_emi_dms
@@ -205,8 +207,10 @@ WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'NMAXTAER = ', NMAXTAER
 WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'NTAER = ', SELF%NTAER
 WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'NTYPAER SUM = ', SUM(SELF%NTYPAER)
 WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'RGRATE = ', SELF%RGRATE
-WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) //  '	scale_emi_so2	= ', SELF%scale_emi_so2
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) //  '	scale_emi_ant_so2	= ', SELF%scale_emi_ant_so2
 WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) //  '	scale_emi_ant_bc	= ', SELF%scale_emi_ant_bc
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) //  '	scale_emi_ant_oc	= ', SELF%scale_emi_ant_oc
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) //  '	scale_emi_bb_so2	= ', SELF%scale_emi_bb_so2
 WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) //  '	scale_emi_bb_bc	= ', SELF%scale_emi_bb_bc
 WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) //  '	scale_emi_bb_oc	= ', SELF%scale_emi_bb_oc
 WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) //  '	scale_emi_dms	= ', SELF%scale_emi_dms

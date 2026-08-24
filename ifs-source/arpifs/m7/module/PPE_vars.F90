@@ -20,8 +20,10 @@ MODULE PPE_vars
   IMPLICIT NONE
 
   !casve:Aerosol MM-PPE weights
-  REAL(KIND=JPRB),	PUBLIC	::	scale_emi_so2
+  REAL(KIND=JPRB),	PUBLIC	::	scale_emi_ant_so2
   REAL(KIND=JPRB),	PUBLIC	::	scale_emi_ant_bc
+  REAL(KIND=JPRB),	PUBLIC	::	scale_emi_ant_oc
+  REAL(KIND=JPRB),	PUBLIC	::	scale_emi_bb_so2
   REAL(KIND=JPRB),	PUBLIC	::	scale_emi_bb_bc
   REAL(KIND=JPRB),	PUBLIC	::	scale_emi_bb_oc
   REAL(KIND=JPRB),	PUBLIC	::	scale_emi_dms

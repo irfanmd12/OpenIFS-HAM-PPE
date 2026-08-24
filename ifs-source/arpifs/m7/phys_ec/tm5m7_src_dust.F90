@@ -878,7 +878,7 @@ DUSTOPT: If (NDDUST==8) then
     ! reset flux masses 
     flux_ai(KIDIA:KFDIA) = 0. 
     flux_ci(KIDIA:KFDIA) = 0. 
-    umin2_eff(KIDIA:KFDIA)= 0. !casve: zero the scaled factor
+    !umin2_eff(KIDIA:KFDIA)= 0. !casve: zero the scaled factor
 
     DO JL = KIDIA,KFDIA
 
@@ -934,7 +934,7 @@ DUSTOPT: If (NDDUST==8) then
             dp = Dmin
             DO WHILE( dp <= Dmax+1E-5)
                kk    = kk+1
-               uthp  = uth(kk) * umin2_eff(JL) / umin * u1fac !reduce saltation threshold for cultivated soils
+               uthp  = uth(kk) * umin2(JL) / umin * u1fac !reduce saltation threshold for cultivated soils
                !>>> TvN
                ! Include correction factor for variable air density
                uthp = uthp * airdens_ratio2
@@ -1757,7 +1757,7 @@ END IF DUSTOPT
 !!$    ENDIF
 !!$  ENDDO
 
-!eehol: add old PPE weights
+!eehol: add PPE weights
 emis_number(mode_aci)%d3(KIDIA:KFDIA,KLEV,1) = scale_emi_du*emis_number(mode_aci)%d3(KIDIA:KFDIA,KLEV,1)
 emis_mass(mode_aci)%d3(KIDIA:KFDIA,KLEV,1)   = scale_emi_du*emis_mass(mode_aci)%d3(KIDIA:KFDIA,KLEV,1)
 emis_number(mode_coi)%d3(KIDIA:KFDIA,KLEV,1) = scale_emi_du*emis_number(mode_coi)%d3(KIDIA:KFDIA,KLEV,1)

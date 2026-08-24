@@ -69,10 +69,9 @@ MODULE mo_ham_rad
                               nclass
   USE mo_ham,           ONLY: subm_aerospec 
   USE mo_kind,          ONLY: dp, THRESHOLD
-  USE mo_species,       ONLY: speclist, naerospec, nmaxspec
-  !>>dod soa
-  USE mo_ham_species,   ONLY: id_oc, id_wat    !!mgs!!   , naerospec=>ham_naerospec, aerospec=>ham_aerospec
-  !<<dod
+  USE mo_species, ONLY: speclist, naerospec, nmaxspec, aero_idx
+  USE mo_ham_species, ONLY: id_so4, id_bc, id_oc, id_ss, id_du, id_wat
+
 !#ifdef _OPENMP
 !    use omp_lib
 !#endif
@@ -890,7 +889,7 @@ CONTAINS
     ! Declan O'Donnell MPI-MET, Hamburg, 2008
     ! restuctured to loop around the wavelengths and removed allocatable 
     ! arrays to enable running under OpenMP. 
-    ! Carl Svenhag, add mode-specific 550nm AOD jclass = 23 ?
+    ! Carl Svenhag, add mode-specific & species 550nm AOD 
     ! Method:
     ! -------
     ! To be done!
@@ -948,8 +947,8 @@ CONTAINS
     real(dp),intent(inout) :: zaer_tau_diag(kbdim,klev,kb_diag)
     real(dp),intent(inout) :: zaer_ssa_diag(kbdim,klev,kb_diag)
     real(dp),intent(inout) :: zaer_asym_diag(kbdim,klev,kb_diag)
-    REAL(dp), intent(inout) :: tau_modesum_550(kbdim,klev,kb_diag,nclass), ssa_modesum_550(kbdim,klev,kb_diag,nclass) ! casve: added 550 nm mode-spec diagnostics
-
+    REAL(dp), intent(inout) :: tau_modesum_550(kbdim,klev,nclass), ssa_modesum_550(kbdim,klev,nclass) ! casve: added 550 nm mode-spec diagnostics
+    !REAL(dp), INTENT(out) :: tau_species_550(kbdim,6)
     REAL(dp) :: sigma_diag(kbdim,klev,kb_diag,nclass),    &
                 omega_diag(kbdim,klev,kb_diag,nclass), &
                 asym_diag (kbdim,klev,kb_diag,nclass), &
@@ -988,9 +987,13 @@ CONTAINS
                 ni(kbdim,klev,Nwv_tot,nclass),       &
                 znum(kbdim,klev,nclass)
 
-
     INTEGER :: jlwv                                          ! RRTM-LW band number
-    
+    ! casve: locals
+    !REAL(dp) :: zvsum(kbdim,klev,nclass)
+    !REAL(dp) :: zvcomp(kbdim,klev,naerospec,nclass)
+    !REAL(dp) :: ztaucomp(kbdim)
+    !INTEGER  :: jspec, jt, jcomp
+    !REAL(dp) :: zdensity, zv
     !--- Stream:
 #ifdef HAMMOZ
     REAL(dp), POINTER     :: rwet_p(:,:,:)
@@ -1498,30 +1501,42 @@ CONTAINS
 
        END DO
 
+       !---------------------------------------------------------------
+       ! casve: mode-specific optical properties at 550 nm only
+       ! Here diagnostic wavelength index 1 corresponds to 550 nm.
+       !---------------------------------------------------------------
+
+       tau_modesum_550(1:kproma,1:klev,1:nclass) = &
+         zaer_tau_diag_vr(1:kproma,1:klev,1,1:nclass)
+
+       ssa_modesum_550(1:kproma,1:klev,1:nclass) = &
+          zaer_tau_diag_vr(1:kproma,1:klev,1,1:nclass) * &
+          omega_diag(1:kproma,1:klev,1,1:nclass)
     END IF
     END IF ! ldiag_aeropt
 
-    !--- casve: Diagnose AOD 550 nm (jwv=Nwv_sw+1) for all mode:
-    !--- casve: Diagnose AOD 550 nm (jwv=Nwv_sw+1) for all modes
-    tau_modesum_550(1:kproma,1:klev,1:kb_diag,1:nclass) = 0.0_dp
-    ssa_modesum_550(1:kproma,1:klev,1:kb_diag,1:nclass) = 0.0_dp
-    DO JCLASS = 1, NCLASS
-      DO JWV = 1, KB_DIAG
-        DO JK = 1, KLEV
-          DO JL = 1, KPROMA
 
-            tau_modesum_550(JL,JK,JWV,JCLASS) = &
-            zaer_tau_diag_vr(JL,JK,JWV,JCLASS)
+    !******* old loop for just 550nm *********!
+    !tau_modesum_550(1:kproma,1:klev,1:kb_diag,1:nclass) = 0.0_dp
+    !ssa_modesum_550(1:kproma,1:klev,1:kb_diag,1:nclass) = 0.0_dp
 
-            ssa_modesum_550(JL,JK,JWV,JCLASS) = &
-            zaer_tau_diag_vr(JL,JK,JWV,JCLASS) * &
-            omega_diag(JL,JK,JWV,JCLASS)
+    !DO JCLASS = 1, NCLASS
+    !  DO JWV = 1, KB_DIAG
+    !    DO JK = 1, KLEV
+    !      DO JL = 1, KPROMA
 
-          END DO
-        END DO
-      END DO
-    END DO
+            !tau_modesum_550(JL,JK,JWV,JCLASS) = &
+            !zaer_tau_diag_vr(JL,JK,JWV,JCLASS)
 
+            !ssa_modesum_550(JL,JK,JWV,JCLASS) = &
+            !zaer_tau_diag_vr(JL,JK,JWV,JCLASS) * &
+            !omega_diag(JL,JK,JWV,JCLASS)
+
+          !END DO
+        !END DO
+      !END DO
+    !END DO
+    
     !--- 4) Set echam fields to zero for diagnostic aerosol radiative properties only:
 
     IF (naerorad==2) THEN 

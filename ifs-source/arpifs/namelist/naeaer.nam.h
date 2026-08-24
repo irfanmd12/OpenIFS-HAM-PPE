@@ -19,8 +19,10 @@ NAMELIST/NAEAER/&
   &	scale_emi_cmr_bb	,	&
   &	scale_emi_bb_bc		,	&
   &	scale_emi_bb_oc		,	&
-  &	scale_emi_so2		,	&
+  &	scale_emi_ant_so2	,	&
   &	scale_emi_ant_bc	,	&
+  &	scale_emi_ant_oc	,	&
+  &	scale_emi_bb_so2	,	&
   &	scale_emi_bb_bc		,	&
   &	scale_emi_bb_oc		,	&
   &	scale_emi_dms		,	&

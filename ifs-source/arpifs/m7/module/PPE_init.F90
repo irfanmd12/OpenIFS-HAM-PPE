@@ -21,8 +21,10 @@ USE PARKIND1, ONLY : JPIM  , JPRB
 !USE YOM_YGFL, ONLY : TYPE_GFLD   ! Gives type for YGFL
 USE TYPE_MODEL,   ONLY: MODEL
 
-USE PPE_vars, ONLY: scale_emi_so2 ,	&
+USE PPE_vars, ONLY: scale_emi_ant_so2 ,	&
 &	scale_emi_ant_bc	,	&
+&	scale_emi_ant_oc	,	&
+&	scale_emi_bb_so2	,	&
 &	scale_emi_bb_bc		,	&
 &	scale_emi_bb_oc		,	&
 &	scale_emi_dms		,	&
@@ -86,8 +88,10 @@ TYPE(MODEL),     INTENT(IN)    :: YDMODEL
 
 !-->eehol: init PPE weights according to namelist                                                                                                     
 !<---casve:
-scale_emi_so2		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_emi_so2
+scale_emi_ant_so2	=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_emi_ant_so2
 scale_emi_ant_bc	=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_emi_ant_bc
+scale_emi_ant_oc	=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_emi_ant_oc
+scale_emi_bb_so2	=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_emi_bb_so2
 scale_emi_bb_bc		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_emi_bb_bc
 scale_emi_bb_oc		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_emi_bb_oc
 scale_emi_dms		=	YDMODEL%YRML_PHY_RAD%YREAERATM%	scale_emi_dms

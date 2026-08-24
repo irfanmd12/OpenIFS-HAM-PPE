@@ -104,8 +104,10 @@ INTEGER(KIND=JPIM), POINTER :: NAERCONF, NXT3DAER, NINIDAY, NBCOPTP,&
 REAL(KIND=JPRB), POINTER :: RAERDUB, RDDUAER(:), RFCTDUR, RFCTSSR, RLATVOL,&
  & RLONVOL, RSUCV1, RSUCV2, RAERDUST_REBOUND, &
  & RAERVOLC(:,:), RAERVOLE(:,:), RVOLERUZ(:), DCAL, &
- &	scale_emi_so2		,	&
+ &	scale_emi_ant_so2		,	&
  &	scale_emi_ant_bc	,	&
+ &	scale_emi_ant_oc	,	&
+ &	scale_emi_bb_so2	,	&
  &	scale_emi_bb_bc		,	&
  &	scale_emi_bb_oc		,	&
  &	scale_emi_dms		,	&
@@ -266,8 +268,10 @@ RAERVOLC  => YDEAERVOL%RAERVOLC
 RAERVOLE  => YDEAERVOL%RAERVOLE
 RVOLERUZ  => YDEAERVOL%RVOLERUZ
 !casve: add PPE Weights
-scale_emi_so2		=>	YDEAERATM%scale_emi_so2
+scale_emi_ant_so2	=>	YDEAERATM%scale_emi_ant_so2
 scale_emi_ant_bc	=>	YDEAERATM%scale_emi_ant_bc
+scale_emi_ant_oc	=>	YDEAERATM%scale_emi_ant_oc
+scale_emi_bb_so2	=>	YDEAERATM%scale_emi_bb_so2
 scale_emi_bb_bc		=>	YDEAERATM%scale_emi_bb_bc
 scale_emi_bb_oc		=>	YDEAERATM%scale_emi_bb_oc
 scale_emi_dms		=>	YDEAERATM%scale_emi_dms
@@ -425,8 +429,10 @@ IF (NAERO == 0) THEN
   RVOLERUZ(:)= 1._JPRB
 
   !casve: add PPE weights
-  scale_emi_so2	=1._JPRB
+  scale_emi_ant_so2	=1._JPRB
   scale_emi_ant_bc	=1._JPRB
+  scale_emi_ant_oc	=1._JPRB
+  scale_emi_bb_so2	=1._JPRB
   scale_emi_bb_bc	=1._JPRB
   scale_emi_bb_oc	=1._JPRB
   scale_emi_dms	=1._JPRB
@@ -526,8 +532,10 @@ ELSE
   LDRYDEPVEL_DYN=.FALSE.
 
   !eehol: add PPE weights
-  scale_emi_so2	=1._JPRB
+  scale_emi_ant_so2	=1._JPRB
   scale_emi_ant_bc	=1._JPRB
+  scale_emi_ant_oc	=1._JPRB
+  scale_emi_bb_so2	=1._JPRB
   scale_emi_bb_bc	=1._JPRB
   scale_emi_bb_oc	=1._JPRB
   scale_emi_dms	=1._JPRB
@@ -690,8 +698,10 @@ ELSE
   RVOLERUZ(:)= 1._JPRB
 
   !casve: add PPE weights
-  scale_emi_so2	=1._JPRB
+  scale_emi_ant_so2	=1._JPRB
   scale_emi_ant_bc	=1._JPRB
+  scale_emi_ant_oc	=1._JPRB
+  scale_emi_bb_so2	=1._JPRB
   scale_emi_bb_bc	=1._JPRB
   scale_emi_bb_oc	=1._JPRB
   scale_emi_dms	=1._JPRB
@@ -1155,8 +1165,10 @@ IF (NACTAERO > 0) THEN
    & LAERDIAG1,LAERDIAG2
 
   WRITE(UNIT=NULOUT,FMT='('' RSSFLX= '',9E10.3)') RSSFLX
-  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_so2	= '',E10.3)')  	scale_emi_so2
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_ant_so2	= '',E10.3)')  	scale_emi_ant_so2
   WRITE(UNIT=NULOUT,FMT='(''	scale_emi_ant_bc	= '',E10.3)')  	scale_emi_ant_bc
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_ant_oc	= '',E10.3)')  	scale_emi_ant_oc
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_bb_so2	= '',E10.3)')  	scale_emi_bb_so2
   WRITE(UNIT=NULOUT,FMT='(''	scale_emi_bb_bc	= '',E10.3)')  	scale_emi_bb_bc
   WRITE(UNIT=NULOUT,FMT='(''	scale_emi_bb_oc	= '',E10.3)')  	scale_emi_bb_oc
   WRITE(UNIT=NULOUT,FMT='(''	scale_emi_dms	= '',E10.3)')  	scale_emi_dms
@@ -1194,8 +1206,10 @@ IF (NACTAERO > 0) THEN
   WRITE(UNIT=NULOUT,FMT='('' NAERWND= '',I1,'' RFCTSS= '',F4.1,'' RFCTDU= '',F4.1,2X,A45)') &
    & NAERWND, RFCTSS, RFCTDU, CLAERWND(NAERWND)
   WRITE(UNIT=NULOUT,FMT='('' RAERDUB= '',E10.3)') RAERDUB
-  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_so2	= '',E10.3)')  	scale_emi_so2
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_ant_so2	= '',E10.3)')  	scale_emi_ant_so2
   WRITE(UNIT=NULOUT,FMT='(''	scale_emi_ant_bc	= '',E10.3)')  	scale_emi_ant_bc
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_ant_oc	= '',E10.3)')  	scale_emi_ant_oc
+  WRITE(UNIT=NULOUT,FMT='(''	scale_emi_bb_bc	= '',E10.3)')  	scale_emi_bb_so2
   WRITE(UNIT=NULOUT,FMT='(''	scale_emi_bb_bc	= '',E10.3)')  	scale_emi_bb_bc
   WRITE(UNIT=NULOUT,FMT='(''	scale_emi_bb_oc	= '',E10.3)')  	scale_emi_bb_oc
   WRITE(UNIT=NULOUT,FMT='(''	scale_emi_dms	= '',E10.3)')  	scale_emi_dms

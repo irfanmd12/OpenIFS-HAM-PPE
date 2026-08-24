@@ -184,7 +184,6 @@ USE MO_HAM_WETDEP,           ONLY: ham_conv_lfraq_so2
 USE MO_HAMMOZ_SEDIMENTATION, ONLY: sedi_interface   ! sedimentation interface call
 USE MO_HAMMOZ_DRYDEP,        ONLY: drydep_interface ! dry deposition interface call
 USE MO_HAM_RAD,              ONLY: ham_rad,ham_rad_cache_cleanup,ham_rad_cache
-
 USE YOE_AER_ACTIV,           ONLY: AER_ACTIV ! M&N activation scheme
 
 USE TM5M7_OPTICS_DATA,       ONLY : NWDEP, NASWBAND, ASWBAND !,WDEP, AER_TAU, AER_SSA,AER_ASYM,AER_TAU_LW
@@ -460,7 +459,7 @@ REAL(KIND=JPRB) :: ZBLHIDX(KLON)   ! index
 LOGICAL         :: LBLHFOUND(KLON) ! logical if boundary layer height is found  
 REAL(KIND=JPRB) :: ZRG             ! 1/RG
 
-!!! parameters needed for diagnostic aerosol optical properties
+!!! casve: parameters needed for MMPPE diagnostic aerosol optical properties
 LOGICAL, PARAMETER :: LSAFETY=.TRUE. ! If true, impose limits on computed optical properties
 LOGICAL         :: LDIAG_AEROPT ! logical for aerosol optics
 REAL(KIND=JPRB) :: ZAER_TAU_DIAG(KLON,KLEV,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG)
@@ -471,18 +470,55 @@ REAL(KIND=JPRB) :: LAMBDA_DIAG(YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG)
 REAL(KIND=JPRB) :: ZAOD_DIAG(KLON,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG), ZSSA_DIAG(KLON,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG)
 REAL(KIND=JPRB) :: ZABS_DIAG(KLON,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG), ZASY_DIAG(KLON,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG)
 
-REAL(KIND=JPRB) :: TAU_MODE_550nm(KLON,KLEV,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG,NCLASS)                ! casve: added (550) nm mode-spec diagnostics
-REAL(KIND=JPRB) :: SSA_MODE_550nm(KLON,KLEV,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG,NCLASS)                ! casve: added (550) nm mode-spec diagnostics
+REAL(KIND=JPRB) :: TAU_MODE_550nm(KLON,KLEV,NCLASS)
+REAL(KIND=JPRB) :: SSA_MODE_550nm(KLON,KLEV,NCLASS)               ! casve: added (550) nm mode-spec diagnostics
+!REAL(KIND=JPRB) :: TAU_SPECIES_550(KLON,6)
 REAL(KIND=JPRB) :: ZAOD_MODE(KLON,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG)
 REAL(KIND=JPRB) :: ZSCAT_MODE(KLON,YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG)
 INTEGER(KIND=JPIM) :: JWVMAX, JAOD0, JSSA0, JWV
 INTEGER(KIND=JPIM) :: J355, J550
+REAL(KIND=JPRB) :: ZCCN01VI(KLON) ! vertically integrated CCN at S=0.1% [m-2]
+REAL(KIND=JPRB) :: ZCCN03VI(KLON) ! vertically integrated CCN at S=0.3% [m-2]
+
+! casve: MMPPE Cloud-top sampling diagnostics
+  ! Cloud-top sampling diagnostics
+REAL(KIND=JPRB) :: ZCLT(KLON)
+REAL(KIND=JPRB) :: ZFTMP(KLON)
+REAL(KIND=JPRB) :: ZTTOP(KLON)
+REAL(KIND=JPRB) :: ZCDR_TOP(KLON)
+REAL(KIND=JPRB) :: ZICR_TOP(KLON)
+REAL(KIND=JPRB) :: ZCDNC_TOP(KLON)
+REAL(KIND=JPRB) :: ZLCC_TOP(KLON)
+REAL(KIND=JPRB) :: ZICC_TOP(KLON)
+
+REAL(KIND=JPRB) :: ZCLT_LIQ(KLON)
+REAL(KIND=JPRB) :: ZCLT_ICE(KLON)
+REAL(KIND=JPRB) :: ZFTMP_LIQ(KLON)
+REAL(KIND=JPRB) :: ZFTMP_ICE(KLON)
+
+REAL(KIND=JPRB) :: ZPHASE
+REAL(KIND=JPRB) :: ZPHASE_PREV
+REAL(KIND=JPRB) :: ZWEIGHT
+REAL(KIND=JPRB) :: ZCLD_PREV
+REAL(KIND=JPRB) :: ZCLD_CUR
+
+REAL(KIND=JPRB) :: ZF_LIQ
+REAL(KIND=JPRB) :: ZF_ICE
+REAL(KIND=JPRB) :: ZF_LIQ_PREV
+REAL(KIND=JPRB) :: ZF_ICE_PREV
+REAL(KIND=JPRB) :: ZCDNCVI(KLON)
+REAL(KIND=JPRB) :: ZICNCVI(KLON)
+REAL(KIND=JPRB) :: ZF_LIQ_LAYER
+REAL(KIND=JPRB) :: ZF_ICE_LAYER
+
+REAL(KIND=JPRB), PARAMETER :: ZTHRES_CLD = 0.001_JPRB
 
 REAL(KIND=JPRB) :: ZTARGET_GZ ! diagnostic of 1km CCN and BC
 REAL(KIND=JPRB) :: W_1KM, ZDENOM
 REAL(KIND=JPRB) :: SO4_1KM(KLON)
 REAL(KIND=JPRB) :: SO4_MASS(KLON,KLEV)
 REAL(KIND=JPRB) :: CCN01_1KM(KLON), CCN03_1KM(KLON)
+REAL(KIND=JPRB) :: ZWB(KLON)
 !-----------------------------------------------------------------------
 
 #include "abor1.intfb.h"
@@ -1740,79 +1776,7 @@ CASE (1)
      END DO
    END DO
 
-   !!!!!! casve: MMPPE Mode-resolved column AOD and SSA at all diagnostic wavelengths !!!!
-   ! Mode-resolved column AOD and SSA at all diagnostic wavelengths
-   !---------------------------------------------------------------
-   ! Find diagnostic wavelength indices for 355 nm and 550 nm
-   !---------------------------------------------------------------
-
-   J355 = 7
-   J550 = 1
-   !WRITE(1447,*) 'NAERO_WVL_DIAG = ', YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG
-
-   !DO JWV = 1, YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG
-   !   WRITE(1557,*) JWV, YDMODEL%YRML_GCONF%YGFL%YAERO_WVL_DIAG_NL(JWV)%IWVL
-   !END DO
-   !---------------------------------------------------------------
-   ! YAEROUT(30): 3-D total aerosol optical depth at 355 nm
    
-   PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(30)%MP) = ZAER_TAU_DIAG(KIDIA:KFDIA,1:KLEV,J355)
-
-   !---------------------------------------------------------------
-   ! TAU_MODE_550nm = layer extinction optical depth
-   ! SSA_MODE_550nm = layer scattering optical depth = tau * omega
-
-   !---------------------------------------------------------------
-   ! YAEROUT(31) 125:end: vertically integrated 550-nm mode diagnostics
-
-   ! PGFL levels 
-   !   17:22 = AOD for modes 2:7
-   !   23:28 = SSA for modes 2:7
-   !---------------------------------------------------------------
-
-   PGFL(KIDIA:KFDIA,17:28,YAEROUT(31)%MP) = 0.0_JPRB
-
-   DO JCLASS = 2, NCLASS
-
-      ZAOD_MODE(KIDIA:KFDIA,J550)  = 0.0_JPRB
-      ZSCAT_MODE(KIDIA:KFDIA,J550) = 0.0_JPRB
-
-      DO JK = 1, KLEV
-         DO JL = KIDIA, KFDIA
-
-            ZAOD_MODE(JL,J550) = ZAOD_MODE(JL,J550) + &
-                 TAU_MODE_550nm(JL,JK,J550,JCLASS)
-
-            ZSCAT_MODE(JL,J550) = ZSCAT_MODE(JL,J550) + &
-                 SSA_MODE_550nm(JL,JK,J550,JCLASS)
-
-         END DO
-      END DO
-
-      JAOD0 = 15 + JCLASS
-      JSSA0 = 21  + JCLASS
-
-      DO JL = KIDIA, KFDIA
-
-         PGFL(JL,JAOD0,YAEROUT(31)%MP) = &
-              ZAOD_MODE(JL,J550)
-
-         IF (ZAOD_MODE(JL,J550) > 1.0E-12_JPRB) THEN
-
-            PGFL(JL,JSSA0,YAEROUT(31)%MP) = &
-                 ZSCAT_MODE(JL,J550) / ZAOD_MODE(JL,J550)
-
-         ELSE
-
-            PGFL(JL,JSSA0,YAEROUT(31)%MP) = 0.0_JPRB
-
-         END IF
-
-      END DO
-
-   END DO
-
-   !!!!! casve: end MMPPE diag !!!!!!
  END SELECT
 
  ! Impose safety limits
@@ -2108,6 +2072,29 @@ IF(.NOT.LIFSMIN  .AND. .NOT.LIFSTRAJ) THEN
   !PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(30)%MP) = PAER_TAU(KIDIA:KFDIA,1:KLEV,11)
 
   !*** YEAROUT (31): casve MM-PPE diag: 
+  !** index:  **  1	so4_1km
+  !**             2	surf_so4
+  !**             3	surf_bc
+  !**             4	SO4 burden
+  !**             5	BC burden
+  !**             6	OC burden
+  !**             7	SS burden
+  !**             8	DU burden
+  !**             9	PM2.5
+  !**             10	PM10
+  !**             11	ctop cdnc
+  !**             12	ctop reff_liq
+  !**             13	CCN 0.1 surf
+  !**             14	CCN 0.3 surf
+  !**             15	CCN 0.3 1km
+  !**             16	CCN 0.1 1km
+  !**             17-22	AOD 550nm Modes 2-7
+  !**             23-28	SSA 550nm Modes 2-7
+
+  ! Surface species diagnostics &
+  ! Looping Aerosol burdens
+  PGFL(KIDIA:KFDIA,2:8,YAEROUT(31)%MP) = 0.0_JPRB
+
   !**   1 km SO4 and CCN
   ZTARGET_GZ = 1000.0_JPRB / ZRG   ! = 1000 * g if ZRG = 1/g and PAPHIF is geopotential
   SO4_MASS(KIDIA:KFDIA,1:KLEV) = 0.0_JPRB
@@ -2201,7 +2188,7 @@ IF(.NOT.LIFSMIN  .AND. .NOT.LIFSTRAJ) THEN
   JO = 8
   JH = 11
   DO JN = JO, JH
-    PGFL(KIDIA:KFDIA,3,YAEROUT(31)%MP) = PGFL(KIDIA:KFDIA,3,YAEROUT(31)%MP) + + (ZXTM1(KIDIA:KFDIA,KLEV,JN)+(ZXTTE(KIDIA:KFDIA,KLEV,JN)*TIME_STEP_LEN)) * ZDPG(KIDIA:KFDIA,KLEV)
+    PGFL(KIDIA:KFDIA,3,YAEROUT(31)%MP) = PGFL(KIDIA:KFDIA,3,YAEROUT(31)%MP) + (ZXTM1(KIDIA:KFDIA,KLEV,JN)+(ZXTTE(KIDIA:KFDIA,KLEV,JN)*TIME_STEP_LEN)) * ZDPG(KIDIA:KFDIA,KLEV)
   END DO
 
     !** -- Aerosol Burdens of Species
@@ -2259,19 +2246,384 @@ IF(.NOT.LIFSMIN  .AND. .NOT.LIFSTRAJ) THEN
   PGFL(KIDIA:KFDIA,9,YAEROUT(31)%MP) = PAEPM25(KIDIA:KFDIA)
   PGFL(KIDIA:KFDIA,10,YAEROUT(31)%MP) = PAEPM10(KIDIA:KFDIA)
 
-  !** YAEROUT CDNC LIQ KTOP MMPPE : --
-  PGFL(KIDIA:KFDIA,11,YAEROUT(31)%MP) = PGFL(KIDIA:KFDIA,KTOP,YCDNC%MP9_PH)
-  PGFL(KIDIA:KFDIA,12,YAEROUT(31)%MP) = ZRE_LIQ(KIDIA:KFDIA,KTOP)
+  !** YAEROUT old CDNC LIQ KTOP MMPPE : --
+  !PGFL(KIDIA:KFDIA,11,YAEROUT(31)%MP) = PGFL(KIDIA:KFDIA,KTOP,YCDNC%MP9_PH)
+  !PGFL(KIDIA:KFDIA,12,YAEROUT(31)%MP) = ZRE_LIQ(KIDIA:KFDIA,KTOP)
 
   !** YAEROUT MMPPE : --
-
+  PGFL(KIDIA:KFDIA,39,YAEROUT(31)%MP) = ZCCN05(KIDIA:KFDIA,KLEV) !CCN 0.500 % at surface
   PGFL(KIDIA:KFDIA,13,YAEROUT(31)%MP) = ZCCN01(KIDIA:KFDIA,KLEV) !CCN 0.100 % at surface
   PGFL(KIDIA:KFDIA,14,YAEROUT(31)%MP) = ZCCN03(KIDIA:KFDIA,KLEV) !CCN 0.300 % at surface
   PGFL(KIDIA:KFDIA,15,YAEROUT(31)%MP) = CCN01_1KM(KIDIA:KFDIA) !CCN 0.100 % at 1km
   PGFL(KIDIA:KFDIA,16,YAEROUT(31)%MP) = CCN03_1KM(KIDIA:KFDIA) !CCN 0.300 % at 1km
   ! 3D CCN 0.1 0.3
-  PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(32)%MP) = ZCCN01(KIDIA:KFDIA,1:KLEV) !CCN 0.100 % 
-  PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(33)%MP) = ZCCN03(KIDIA:KFDIA,1:KLEV) !CCN 0.300 % 
+  PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(32)%MP) = ZCCN01(KIDIA:KFDIA,1:KLEV) !3D CCN 0.100 % 
+  PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(33)%MP) = ZCCN03(KIDIA:KFDIA,1:KLEV) !3D CCN 0.300 % 
+  PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(34)%MP) = ZCCN05(KIDIA:KFDIA,1:KLEV) !3D CCN 0.500 % 
+
+
+   !----- casve: MMPPE Mode-resolved column AOD and SSA at all diagnostic wavelengths !!!!
+   ! Mode-resolved column AOD and SSA at all diagnostic wavelengths
+   !---------------------------------------------------------------
+   ! Find diagnostic wavelength indices for 355 nm and 550 nm
+   !---------------------------------------------------------------
+
+   J355 = 7
+   J550 = 1
+   !WRITE(1447,*) 'NAERO_WVL_DIAG = ', YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG
+
+   !DO JWV = 1, YDMODEL%YRML_GCONF%YGFL%NAERO_WVL_DIAG
+   !   WRITE(1557,*) JWV, YDMODEL%YRML_GCONF%YGFL%YAERO_WVL_DIAG_NL(JWV)%IWVL
+   !END DO
+   !---------------------------------------------------------------
+   ! YAEROUT(30): 3-D total aerosol optical depth at 355 nm
+   
+   PGFL(KIDIA:KFDIA,1:KLEV,YAEROUT(30)%MP) = ZAER_TAU_DIAG(KIDIA:KFDIA,1:KLEV,J355)
+
+   !---------------------------------------------------------------
+   ! TAU_MODE_550nm = layer extinction optical depth
+   ! SSA_MODE_550nm = layer scattering optical depth = tau * omega
+
+   !---------------------------------------------------------------
+   ! YAEROUT(31) 125:end: vertically integrated 550-nm mode diagnostics
+
+   ! PGFL levels 
+   !   17:22 = AOD for modes 2:7
+   !   23:28 = SSA for modes 2:7
+   !---------------------------------------------------------------
+
+   PGFL(KIDIA:KFDIA,17:28,YAEROUT(31)%MP) = 0.0_JPRB
+
+   DO JCLASS = 2, NCLASS
+
+      ZAOD_MODE(KIDIA:KFDIA,J550)  = 0.0_JPRB
+      ZSCAT_MODE(KIDIA:KFDIA,J550) = 0.0_JPRB
+
+      DO JK = 1, KLEV
+         DO JL = KIDIA, KFDIA
+
+            ZAOD_MODE(JL,J550) = ZAOD_MODE(JL,J550) + &
+     		TAU_MODE_550nm(JL,JK,JCLASS)
+
+            ZSCAT_MODE(JL,J550) = ZSCAT_MODE(JL,J550) + &
+     		SSA_MODE_550nm(JL,JK,JCLASS)
+
+         END DO
+      END DO
+
+      JAOD0 = 15 + JCLASS
+      JSSA0 = 21  + JCLASS
+
+      DO JL = KIDIA, KFDIA
+         PGFL(JL,JAOD0,YAEROUT(31)%MP) = &
+              ZAOD_MODE(JL,J550)
+         IF (ZAOD_MODE(JL,J550) > 1.0E-12_JPRB) THEN
+            PGFL(JL,JSSA0,YAEROUT(31)%MP) = &
+                 ZSCAT_MODE(JL,J550) / ZAOD_MODE(JL,J550)
+         ELSE
+            PGFL(JL,JSSA0,YAEROUT(31)%MP) = 0.0_JPRB
+         END IF
+
+      END DO
+   END DO
+
+   !!!!! casve: end AOD 550!!!!!!
+  !-----------------------------------------------------------------
+  ! KLEV Integrated CCN03 and CCN01
+  !
+  ZCCN01VI(KIDIA:KFDIA) = 0.0_JPRB
+  ZCCN03VI(KIDIA:KFDIA) = 0.0_JPRB
+
+  DO JK = 1, KLEV
+    DO JL = KIDIA, KFDIA
+
+      ZCCN01VI(JL) = ZCCN01VI(JL) + &
+        ZCCN01(JL,JK) * ZDZ(JL,JK)
+
+      ZCCN03VI(JL) = ZCCN03VI(JL) + &
+        ZCCN03(JL,JK) * ZDZ(JL,JK)
+
+    END DO
+  END DO
+  PGFL(KIDIA:KFDIA,40,YAEROUT(31)%MP) = ZCCN01VI(KIDIA:KFDIA) !Integrated CCN 0.100 % 
+  PGFL(KIDIA:KFDIA,41,YAEROUT(31)%MP) = ZCCN03VI(KIDIA:KFDIA) !Integrated CCN 0.300 % 
+
+
+  !-----------------------------------------------------------------
+  ! Cloud-top sampling diagnostic
+  !
+  ! YAEROUT(31):
+  !   29 = visible total cloud fraction
+  !   30 = cloud-top temperature             [K]
+  !   12 = liquid cloud-top effective radius [m]
+  !   31 = ice cloud-top effective radius    [m]
+  !   11 = liquid cloud-top CDNC             [cm-3]
+  !   32 = visible liquid cloud fraction
+  !   33 = visible ice cloud fraction
+  !   34 = total column liquid cloud fraction
+  !   35 = total column ice cloud fraction
+
+  ! Maximum-random overlap.
+  ! Only cloud fraction threshold is used (no COD threshold).
+  !-----------------------------------------------------------------
+
+  ZCLT(KIDIA:KFDIA)      = 1.0_JPRB
+  ZFTMP(KIDIA:KFDIA)     = 1.0_JPRB
+  ZTTOP(KIDIA:KFDIA)     = 0.0_JPRB
+  ZCDR_TOP(KIDIA:KFDIA)  = 0.0_JPRB
+  ZICR_TOP(KIDIA:KFDIA)  = 0.0_JPRB
+  ZCDNC_TOP(KIDIA:KFDIA) = 0.0_JPRB
+  ZLCC_TOP(KIDIA:KFDIA)  = 0.0_JPRB
+  ZICC_TOP(KIDIA:KFDIA)  = 0.0_JPRB
+
+  ZCLT_LIQ(KIDIA:KFDIA)  = 1.0_JPRB
+  ZCLT_ICE(KIDIA:KFDIA)  = 1.0_JPRB
+  ZFTMP_LIQ(KIDIA:KFDIA) = 1.0_JPRB
+  ZFTMP_ICE(KIDIA:KFDIA) = 1.0_JPRB
+
+  ! Loop downward from model top.
+  ! JK=1 is uppermost level, KLEV is lowest level.
+  !
+  ! Start from JK=2 following the original diagnostic assumption that
+  ! the uppermost model layer is cloud free.
+
+  DO JK = 2, KLEV
+    DO JL = KIDIA, KFDIA
+
+      IF (ZAP(JL,JK) > ZTHRES_CLD) THEN
+
+        ZCLD_CUR = MIN(1.0_JPRB, MAX(0.0_JPRB, ZAP(JL,JK)))
+        ZCLD_PREV = MIN(1.0_JPRB, MAX(0.0_JPRB, ZAP(JL,JK-1)))
+
+        !-------------------------------------------------------------
+        ! Maximum-random overlap for total cloud cover
+        !
+        ! ZCLT contains the clear fraction remaining above this level.
+        ! ZFTMP is the clear fraction remaining after adding this level.
+        ! Therefore ZCLT-ZFTMP is the newly visible cloud fraction.
+        !-------------------------------------------------------------
+
+        ZFTMP(JL) = ZCLT(JL) *                                  &
+          (1.0_JPRB - MAX(ZCLD_CUR,ZCLD_PREV)) /                 &
+          (1.0_JPRB - MIN(ZCLD_PREV,1.0_JPRB-ZTHRES_CLD))
+
+        ! Guard against numerical roundoff
+        ZFTMP(JL) = MIN(ZCLT(JL), MAX(0.0_JPRB,ZFTMP(JL)))
+
+        ! Newly visible part of this cloud layer
+        ZWEIGHT = ZCLT(JL) - ZFTMP(JL)
+
+        !-------------------------------------------------------------
+        ! Thermodynamic phase
+        !
+        ! 1 = liquid
+        ! 0 = ice
+        ! intermediate = mixed phase
+        !-------------------------------------------------------------
+
+        IF ((ZQLWP(JL,JK) + ZQIWP(JL,JK)) > ZEPSEC) THEN
+
+          ZPHASE = ZQLWP(JL,JK) /                                &
+            (ZQLWP(JL,JK) + ZQIWP(JL,JK))
+
+          ZPHASE = MIN(1.0_JPRB, MAX(0.0_JPRB,ZPHASE))
+
+        ELSE
+
+          ZPHASE = 0.0_JPRB
+
+        END IF
+
+        !-------------------------------------------------------------
+        ! Cloud-top quantities
+        !-------------------------------------------------------------
+
+        ! Temperature
+        ZTTOP(JL) = ZTTOP(JL) + PTP(JL,JK) * ZWEIGHT
+
+        ! Liquid cloud
+        ZCDR_TOP(JL) = ZCDR_TOP(JL) +                            &
+          (1.0E-06_JPRB * REFFL(JL,JK,ZKROW)) *                  &
+          ZPHASE * ZWEIGHT
+
+        ZCDNC_TOP(JL) = ZCDNC_TOP(JL) +                          &
+          PGFL(JL,JK,YCDNC%MP9_PH) *                             &
+          ZPHASE * ZWEIGHT
+
+        ZLCC_TOP(JL) = ZLCC_TOP(JL) +                            &
+          ZPHASE * ZWEIGHT
+
+        ! Ice cloud
+        ZICR_TOP(JL) = ZICR_TOP(JL) +                            &
+          (1.0E-06_JPRB * REFFI(JL,JK,ZKROW)) *                  &
+          (1.0_JPRB-ZPHASE) * ZWEIGHT
+
+        ZICC_TOP(JL) = ZICC_TOP(JL) +                            &
+          (1.0_JPRB-ZPHASE) * ZWEIGHT
+
+        ! Remaining clear fraction after this level
+        ZCLT(JL) = ZFTMP(JL)
+
+        !-------------------------------------------------------------
+        ! Total-column liquid and ice cloud fractions
+        !
+        ! Define liquid and ice cloud fractions in the current level
+        ! using the same thermodynamic phase partition.
+        !-------------------------------------------------------------
+
+        ZF_LIQ = ZCLD_CUR * ZPHASE
+        ZF_ICE = ZCLD_CUR * (1.0_JPRB-ZPHASE)
+
+        ! Determine liquid/ice fractions in the level above
+        IF ((ZQLWP(JL,JK-1) + ZQIWP(JL,JK-1)) > ZEPSEC) THEN
+
+          ZPHASE_PREV = ZQLWP(JL,JK-1) /                         &
+            (ZQLWP(JL,JK-1) + ZQIWP(JL,JK-1))
+
+          ZPHASE_PREV = MIN(1.0_JPRB, MAX(0.0_JPRB,ZPHASE_PREV))
+
+        ELSE
+
+          ZPHASE_PREV = 0.0_JPRB
+
+        END IF
+
+        ZF_LIQ_PREV = ZCLD_PREV * ZPHASE_PREV
+        ZF_ICE_PREV = ZCLD_PREV * (1.0_JPRB-ZPHASE_PREV)
+
+        !-------------------------------------------------------------
+        ! Maximum-random overlap for liquid cloud cover
+        !-------------------------------------------------------------
+
+        IF (ZF_LIQ > ZTHRES_CLD) THEN
+
+          ZFTMP_LIQ(JL) = ZCLT_LIQ(JL) *                         &
+            (1.0_JPRB - MAX(ZF_LIQ,ZF_LIQ_PREV)) /               &
+            (1.0_JPRB - MIN(ZF_LIQ_PREV,1.0_JPRB-ZTHRES_CLD))
+
+          ZFTMP_LIQ(JL) = MIN(ZCLT_LIQ(JL),                      &
+            MAX(0.0_JPRB,ZFTMP_LIQ(JL)))
+
+          ZCLT_LIQ(JL) = ZFTMP_LIQ(JL)
+
+        END IF
+
+        !-------------------------------------------------------------
+        ! Maximum-random overlap for ice cloud cover
+        !-------------------------------------------------------------
+
+        IF (ZF_ICE > ZTHRES_CLD) THEN
+
+          ZFTMP_ICE(JL) = ZCLT_ICE(JL) *                         &
+            (1.0_JPRB - MAX(ZF_ICE,ZF_ICE_PREV)) /               &
+            (1.0_JPRB - MIN(ZF_ICE_PREV,1.0_JPRB-ZTHRES_CLD))
+
+          ZFTMP_ICE(JL) = MIN(ZCLT_ICE(JL),                      &
+            MAX(0.0_JPRB,ZFTMP_ICE(JL)))
+
+          ZCLT_ICE(JL) = ZFTMP_ICE(JL)
+
+        END IF
+
+      END IF
+
+    END DO
+  END DO
+
+  ! Convert remaining clear fractions to cloud fractions
+  ZCLT(KIDIA:KFDIA) = 1.0_JPRB - ZCLT(KIDIA:KFDIA)
+
+  ZCLT_LIQ(KIDIA:KFDIA) = 1.0_JPRB - ZCLT_LIQ(KIDIA:KFDIA)
+  ZCLT_ICE(KIDIA:KFDIA) = 1.0_JPRB - ZCLT_ICE(KIDIA:KFDIA)
+
+  !-----------------------------------------------------------------
+  ! Store cloud-top and total-column diagnostics
+  !-----------------------------------------------------------------
+
+  PGFL(KIDIA:KFDIA,29,YAEROUT(31)%MP) = ZCLT(KIDIA:KFDIA)
+  PGFL(KIDIA:KFDIA,30,YAEROUT(31)%MP) = ZTTOP(KIDIA:KFDIA)
+  PGFL(KIDIA:KFDIA,12,YAEROUT(31)%MP) = ZCDR_TOP(KIDIA:KFDIA)
+  PGFL(KIDIA:KFDIA,31,YAEROUT(31)%MP) = ZICR_TOP(KIDIA:KFDIA)
+  PGFL(KIDIA:KFDIA,11,YAEROUT(31)%MP) = ZCDNC_TOP(KIDIA:KFDIA)
+  PGFL(KIDIA:KFDIA,32,YAEROUT(31)%MP) = ZLCC_TOP(KIDIA:KFDIA)
+  PGFL(KIDIA:KFDIA,33,YAEROUT(31)%MP) = ZICC_TOP(KIDIA:KFDIA)
+  PGFL(KIDIA:KFDIA,34,YAEROUT(31)%MP) = ZCLT_LIQ(KIDIA:KFDIA)
+  PGFL(KIDIA:KFDIA,35,YAEROUT(31)%MP) = ZCLT_ICE(KIDIA:KFDIA)
+
+
+  !   36 = wb : updraft vel at cloud base
+  ZWB(KIDIA:KFDIA) = 0.0_JPRB
+  DO JL = KIDIA, KFDIA
+    IF (KCBOT(JL) >= 1 .AND. KCBOT(JL) <= KLEV) THEN
+      ZWB(JL) = ZSIGMA_W(JL,KCBOT(JL))
+    END IF
+  END DO 
+ 
+  PGFL(KIDIA:KFDIA,36,YAEROUT(31)%MP) = ZWB(KIDIA:KFDIA)
+  
+  ! 37 = vertically integrated CDNC [m-2]
+  ! 38 = vertically integrated ICNC [m-2]
+  ZCDNCVI(KIDIA:KFDIA) = 0.0_JPRB
+  ZICNCVI(KIDIA:KFDIA) = 0.0_JPRB
+
+  DO JK = 1, KLEV
+    DO JL = KIDIA, KFDIA
+
+      IF (ZAP(JL,JK) > ZTHRES_CLD) THEN
+
+        IF ((ZQLWP(JL,JK) + ZQIWP(JL,JK)) > ZEPSEC) THEN
+
+          ZPHASE = ZQLWP(JL,JK) /                                &
+            (ZQLWP(JL,JK) + ZQIWP(JL,JK))
+
+          ZPHASE = MIN(1.0_JPRB, MAX(0.0_JPRB,ZPHASE))
+
+        ELSE
+
+          ZPHASE = 0.0_JPRB
+
+        END IF
+
+        ! Grid-box liquid and ice cloud fractions in this level
+        ZF_LIQ_LAYER = ZAP(JL,JK) * ZPHASE
+        ZF_ICE_LAYER = ZAP(JL,JK) * (1.0_JPRB-ZPHASE)
+
+        ! Vertically integrated CDNC [m-2]
+        ZCDNCVI(JL) = ZCDNCVI(JL) +                              &
+          PGFL(JL,JK,YCDNC%MP9_PH) * 1.0E6_JPRB *                &
+          ZF_LIQ_LAYER * ZDZ(JL,JK)
+
+        ! Vertically integrated ICNC [m-2]
+        ZICNCVI(JL) = ZICNCVI(JL) +                              &
+          PGFL(JL,JK,YICNC%MP9_PH) * 1.0E6_JPRB *                &
+          ZF_ICE_LAYER * ZDZ(JL,JK)
+
+      END IF
+
+    END DO
+  END DO
+
+  PGFL(KIDIA:KFDIA,37,YAEROUT(31)%MP) = ZCDNCVI(KIDIA:KFDIA)
+  PGFL(KIDIA:KFDIA,38,YAEROUT(31)%MP) = ZICNCVI(KIDIA:KFDIA)
+
+  ! Species-specific 550 nm AOD
+  !PGFL(KIDIA:KFDIA,40,YAEROUT(31)%MP) = &
+  !TAU_SPECIES_550(KIDIA:KFDIA,1)
+
+  !PGFL(KIDIA:KFDIA,41,YAEROUT(31)%MP) = &
+  !  TAU_SPECIES_550(KIDIA:KFDIA,2)
+
+  !PGFL(KIDIA:KFDIA,42,YAEROUT(31)%MP) = &
+  !  TAU_SPECIES_550(KIDIA:KFDIA,3)
+
+  !PGFL(KIDIA:KFDIA,43,YAEROUT(31)%MP) = &
+  !  TAU_SPECIES_550(KIDIA:KFDIA,4)
+
+  !PGFL(KIDIA:KFDIA,44,YAEROUT(31)%MP) = &
+  !  TAU_SPECIES_550(KIDIA:KFDIA,5)
+
+  !PGFL(KIDIA:KFDIA,45,YAEROUT(31)%MP) = &
+  !  TAU_SPECIES_550(KIDIA:KFDIA,6)
 
   !   !---------------DUST FIELDS DIAGNOSTICS-----------------------
   ! !** YAEROUT(47) : --
